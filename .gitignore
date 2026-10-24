@@ -1,0 +1,26 @@
+# Secrets and local settings: never commit
+.env
+team.env
+.verify-secret
+
+# Live data: accounts, sessions, reports, orders, uploaded projects
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Deep engine (installed with npm ci, see README)
+tools/rea/node_modules/
+tools/rea/jar/
+
+# Third-party test apps and archives (download them, see README)
+samples/fdroid*.apk
+samples/fdroidclient-*.zip
+*.tar.gz
+
+# Editors and macOS
+.DS_Store
+.idea/
+.vscode/
