@@ -67,12 +67,17 @@ def auth_mode() -> str:
     return mode
 
 
+def allowed_providers() -> list[str]:
+    """Sign-in methods offered with Supabase: Google only unless SUPABASE_PROVIDERS says otherwise."""
+    return [p.strip() for p in os.environ.get("SUPABASE_PROVIDERS", "google").split(",") if p.strip()]
+
+
 def public_config() -> dict:
     """What the page needs to show the right sign-in. The anon key is public by design."""
     mode = auth_mode()
     config = {"mode": mode}
     if mode == "supabase":
-        wanted = [p.strip() for p in os.environ.get("SUPABASE_PROVIDERS", "google,email").split(",") if p.strip()]
+        wanted = allowed_providers()
         enabled = _enabled_providers()
         config |= {"supabase_url": os.environ["SUPABASE_URL"].rstrip("/"), "supabase_anon_key": os.environ["SUPABASE_ANON_KEY"],
                    # Only offer what the Supabase project has switched on, so no button leads to an error.
@@ -185,6 +190,10 @@ def sign_in_with_supabase(access_token: str, ip_key: str) -> tuple[dict, str]:
     email = normalize_email(user["email"])
     key = _key("email", email)
     provider = (user.get("app_metadata") or {}).get("provider", "supabase")
+    used = set((user.get("app_metadata") or {}).get("providers") or [provider])
+    if not used & set(allowed_providers()):
+        # The page only offers these methods; a session made another way (for example an email link) is refused.
+        raise AuthError("Please sign in with Google.", 403)
     with _lock:
         account = _get_or_create_account(key, email, ip_key, provider)
         account["supabase_id"] = user.get("id")

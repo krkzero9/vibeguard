@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeGuard waitlist</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #eff1ea; --card: #fff; --text: #121410; --muted: #565b51; --faint: #80857a; --border: #dfe2d8;
+          --lime: #a8f26b; --lime-strong: #94e255; --err: #b4322a; color-scheme: light;
+          --display: "Inter Tight", "Inter", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--body); }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 16px 64px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header svg { width: 28px; height: 28px; }
+  header b { font: 600 20px var(--display); letter-spacing: -.03em; }
+  header b span { background: var(--lime); padding: 0 5px; border-radius: 6px; margin-left: 2px; }
+  h1 { font: 600 24px var(--display); letter-spacing: -.02em; margin: 0 0 4px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin: 16px 0; overflow-x: auto; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button, a.btn { font: 600 13.5px var(--body); border-radius: 999px; padding: 8px 14px; border: 1px solid var(--border);
+                  background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; }
+  .lime { background: var(--lime); border-color: var(--lime); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+  th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  .err { color: var(--err); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#a8f26b"/><path d="M16 6.2 24.2 9.3v6.3c0 5.1-3.5 8.8-8.2 10.6-4.7-1.8-8.2-5.5-8.2-10.6V9.3z" fill="#121410"/><path d="m12 16.1 2.8 2.8 5.3-5.5" fill="none" stroke="#a8f26b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>Vibe<span>Guard</span></b>
+  </header>
+  <h1>Waitlist</h1>
+  <p class="muted" id="status">Loading…</p>
+  <div class="card">
+    <div class="bar">
+      <button class="lime" id="csv" type="button" disabled>Download CSV</button>
+      <button id="reload" type="button">Reload</button>
+      <a class="btn" href="/app">Open VibeGuard</a>
+    </div>
+    <table>
+      <thead><tr><th>When</th><th>Name</th><th>Email</th><th>Package</th><th>Link or app</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script src="/static/admin-waitlist.js"></script>
+</body>
+</html>

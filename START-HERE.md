@@ -8,7 +8,12 @@ On Windows, say yes when it asks to set up WSL 2, and restart if it asks.
 
 ## 2. Start VibeGuard
 - **Mac:** double-click `start-mac.command`.
-  If the Mac says it "cannot be opened", right-click the file, choose **Open**, then **Open** again.
+  If the Mac says **"Apple could not verify start-mac.command is free of malware"**, press **Done** (not
+  "Move to Bin"). That message appears for every script downloaded from the internet. Then either:
+  - **Terminal (quickest):** open Terminal, type `sh ` (with a space), drag `start-mac.command` into the
+    Terminal window and press Enter.
+  - **Or System Settings:** open **System Settings → Privacy & Security**, scroll down to the message about
+    "start-mac.command" and press **Open Anyway**. Then double-click the file again.
 - **Windows:** double-click `start-windows.bat`.
   If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
 

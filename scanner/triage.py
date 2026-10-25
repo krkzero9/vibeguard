@@ -22,8 +22,9 @@ MAX_LINE_CHARS = 200
 MAX_OTHER_LOCATIONS = 10
 CHAR_BUDGET = 40_000  # ~10k tokens of code context in total
 
-EXAMPLES_PER_RULE = {"secret": 5, "security": 4, "bug": 3, "smell": 2}
-CATEGORY_ORDER = {"secret": 0, "security": 1, "bug": 2, "smell": 3}
+# Each vulnerable library is its own fix (a different package and version), so more of them are shown in full.
+EXAMPLES_PER_RULE = {"secret": 5, "security": 4, "dependency": 10, "bug": 3, "smell": 2}
+CATEGORY_ORDER = {"secret": 0, "security": 1, "dependency": 2, "bug": 3, "smell": 4}
 SEVERITY_ORDER = {"ERROR": 0, "WARNING": 1, "INFO": 2}
 
 CLASS_RE = re.compile(r"\b(?:class|interface|enum)\s+(\w+)")

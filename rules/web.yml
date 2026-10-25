@@ -110,3 +110,99 @@ rules:
       - metavariable-regex:
           metavariable: $FIELD
           regex: (?i)^(token|access_token|accesstoken|jwt|password|secret|apikey|api_key)$
+
+  - id: web-insecure-random
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Math.random() is used to make a token, password or code, which attackers can predict.
+    metadata: {category: security, cwe: "CWE-338"}
+    pattern-either:
+      - patterns:
+          - pattern: $NAME = <... Math.random() ...>
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: (?i).*(token|secret|passw|nonce|otp|salt|session|api_?key|reset|verif|invite).*
+      - patterns:
+          - pattern-inside: |
+              function $FN(...) { ... }
+          - pattern: return <... Math.random() ...>;
+          - metavariable-regex:
+              metavariable: $FN
+              regex: (?i).*(token|secret|passw|nonce|otp|salt|session|api_?key|reset|verif|invite).*
+
+  - id: web-open-redirect
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: The page navigates to an address taken from its own URL, so a crafted link can forward visitors anywhere.
+    metadata: {category: security, cwe: "CWE-601"}
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: location.search
+          - pattern: location.hash
+          - pattern: window.location.search
+          - pattern: window.location.hash
+          - pattern: document.location.search
+          - pattern: document.location.hash
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: location = $X
+              - pattern: window.location = $X
+              - pattern: document.location = $X
+              - pattern: location.href = $X
+              - pattern: window.location.href = $X
+              - pattern: document.location.href = $X
+              - pattern: location.assign($X)
+              - pattern: location.replace($X)
+              - pattern: window.location.assign($X)
+              - pattern: window.location.replace($X)
+          # An early "return unless it starts with /" (or an if around the navigation) is a fix too.
+          - pattern-not-inside: |
+              if (<... $X.startsWith(...) ...>) return ...;
+              ...
+          - pattern-not-inside: |
+              if (<... $X.startsWith(...) ...>) { ... }
+          - focus-metavariable: $X
+    # Checking the address first (it starts with "/", is on an allow-list, or matches a pattern) counts as a fix.
+    pattern-sanitizers:
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: $X.startsWith(...)
+              - pattern: $LIST.includes($X)
+              - pattern: $RE.test($X)
+          - focus-metavariable: $X
+
+  - id: web-ai-key-in-browser
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: An AI provider's SDK is set to run in the browser (dangerouslyAllowBrowser), so its secret API key is shipped to every visitor.
+    metadata: {category: secret, cwe: "CWE-798"}
+    pattern: "new $CLIENT({..., dangerouslyAllowBrowser: true, ...})"
+
+  - id: web-client-side-authorization
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: The page decides who is an admin or a paying user from data stored in the browser, which the user can change.
+    metadata: {category: security, cwe: "CWE-602"}
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: if (<... localStorage.getItem($KEY) ...>) $BODY
+              - pattern: if (<... sessionStorage.getItem($KEY) ...>) $BODY
+              - pattern: "<... localStorage.getItem($KEY) ...> ? $A : $B"
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: (?i)^["'`][^"'`]*(role|admin|plan|premium|is_?pro|paid|subscription|tier|credits)[^"'`]*["'`]$
+      - patterns:
+          - pattern-inside: |
+              $V = $STORE.getItem($KEY);
+              ...
+          - pattern: if (<... $V ...>) $BODY
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: ^(localStorage|sessionStorage|window\.localStorage)$
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: (?i)^["'`][^"'`]*(role|admin|plan|premium|is_?pro|paid|subscription|tier|credits)[^"'`]*["'`]$

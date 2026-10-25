@@ -1,0 +1,150 @@
+# Semgrep rules for server code in an uploaded project: Node (Express, Next.js API routes) and Python
+# (Flask, FastAPI, Django). Used for source uploads only, not for the scripts a website sends to browsers.
+# Severity shown in reports comes from scanner/policy.py, not from the `severity` here.
+rules:
+  - id: server-sql-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A database query is built from variables inside the SQL text, so input can change the query.
+    metadata: {category: security, cwe: "CWE-89"}
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query(`...${$X}...`, ...)
+              - pattern: $DB.execute(`...${$X}...`, ...)
+              - pattern: $DB.raw(`...${$X}...`, ...)
+              - pattern: $DB.$queryRawUnsafe(`...${$X}...`, ...)
+              - pattern: $DB.query("..." + $X, ...)
+              - pattern: $DB.execute("..." + $X, ...)
+              - pattern: $DB.raw("..." + $X, ...)
+
+  - id: server-command-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A shell command is built from a variable, so input can run other commands on the server.
+    metadata: {category: security, cwe: "CWE-78"}
+    pattern-either:
+      - pattern: $CP.exec(`...${$Y}...`, ...)
+      - pattern: $CP.execSync(`...${$Y}...`, ...)
+      - pattern: exec(`...${$Y}...`, ...)
+      - pattern: execSync(`...${$Y}...`, ...)
+      - pattern: $CP.exec("..." + $Y, ...)
+      - pattern: $CP.execSync("..." + $Y, ...)
+      - pattern: exec("..." + $Y, ...)
+      - pattern: execSync("..." + $Y, ...)
+
+  - id: server-ssrf
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: The server fetches an address taken from the request, so callers can make it reach internal services.
+    metadata: {category: security, cwe: "CWE-918"}
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query
+          - pattern: $REQ.body
+          - pattern: $REQ.params
+          - pattern: $URL.searchParams.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($X, ...)
+              - pattern: axios.get($X, ...)
+              - pattern: axios.post($X, ...)
+              - pattern: axios($X, ...)
+              - pattern: got($X, ...)
+          - focus-metavariable: $X
+
+  - id: server-cors-any-origin-credentials
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: CORS is set to accept every origin together with cookies, so any website can make logged-in requests.
+    metadata: {category: security, cwe: "CWE-942"}
+    pattern-either:
+      - pattern: "cors({..., origin: true, ..., credentials: true, ...})"
+      - pattern: "cors({..., credentials: true, ..., origin: true, ...})"
+      - pattern: "cors({..., origin: '*', ..., credentials: true, ...})"
+      - pattern: "cors({..., credentials: true, ..., origin: '*', ...})"
+
+  - id: server-jwt-weak-verify
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Login tokens are accepted without a real signature check (decode instead of verify, the "none" algorithm, or expiry ignored).
+    metadata: {category: security, cwe: "CWE-347"}
+    pattern-either:
+      - pattern: "$JWT.verify($T, $K, {..., algorithms: [..., 'none', ...], ...})"
+      - pattern: "$JWT.verify($T, $K, {..., ignoreExpiration: true, ...})"
+      - patterns:
+          - pattern: $USER = $JWT.decode($T, ...)
+          - metavariable-regex:
+              metavariable: $JWT
+              regex: ^(jwt|jsonwebtoken)$
+
+  - id: server-error-details-exposed
+    languages: [javascript, typescript]
+    severity: INFO
+    message: The server sends error details (a stack trace) back to the caller.
+    metadata: {category: smell, cwe: "CWE-209"}
+    pattern-either:
+      - pattern: $RES.send($E.stack)
+      - pattern: "$RES.json({..., stack: $E.stack, ...})"
+      - pattern: $RES.status($S).send($E.stack)
+      - pattern: "$RES.status($S).json({..., stack: $E.stack, ...})"
+
+  - id: py-sql-injection
+    languages: [python]
+    severity: ERROR
+    message: A database query is built from variables inside the SQL text, so input can change the query.
+    metadata: {category: security, cwe: "CWE-89"}
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("..." + $X, ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+      - pattern: $DB.text(f"...")
+
+  - id: py-command-injection
+    languages: [python]
+    severity: ERROR
+    message: A shell command is built from a variable, so input can run other commands on the server.
+    metadata: {category: security, cwe: "CWE-78"}
+    pattern-either:
+      - patterns:
+          - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+          - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+      - patterns:
+          - pattern: os.system($CMD)
+          - pattern-not: os.system("...")
+      - patterns:
+          - pattern: os.popen($CMD, ...)
+          - pattern-not: os.popen("...", ...)
+
+  - id: py-debug-mode
+    languages: [python]
+    severity: WARNING
+    message: The web app runs in debug mode, which shows code and lets visitors run commands on error pages.
+    metadata: {category: security, cwe: "CWE-489"}
+    pattern-either:
+      - pattern: $APP.run(..., debug=True, ...)
+      - pattern: DEBUG = True
+
+  - id: py-unsafe-deserialization
+    languages: [python]
+    severity: WARNING
+    message: Data is loaded with pickle or yaml.load, which can run code hidden inside the data.
+    metadata: {category: security, cwe: "CWE-502"}
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - patterns:
+          - pattern: yaml.load($X, ...)
+          - pattern-not: yaml.load($X, Loader=yaml.SafeLoader)
+          - pattern-not: yaml.load($X, Loader=SafeLoader)
+          - pattern-not: yaml.load($X, Loader=yaml.CSafeLoader)
+
+  - id: py-tls-verify-disabled
+    languages: [python]
+    severity: WARNING
+    message: HTTPS certificate checks are switched off (verify=False), so the connection can be intercepted.
+    metadata: {category: security, cwe: "CWE-295"}
+    pattern: requests.$M(..., verify=False, ...)

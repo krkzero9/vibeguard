@@ -3,8 +3,7 @@
 build_report() returns JSON-ready data grouped by severity; render_text() turns it into readable text.
 
 What is counted (issues, severities, locations, order) comes only from the scanners and the severity
-policy, so it is identical on every run. The AI only adds wording, a false-alarm opinion per issue,
-and a separate, uncounted list of suggestions.
+policy, so it is identical on every run. The AI only adds wording and a false-alarm opinion per issue.
 """
 
 from __future__ import annotations
@@ -15,7 +14,9 @@ import textwrap
 from collections import defaultdict
 
 from scanner.ai import normalize
-from scanner.policy import POLICY_VERSION, rule_for, standard
+from scanner.catalog import coverage
+from scanner.chains import find_attack_paths
+from scanner.policy import POLICY_VERSION, policy_key, rule_for, standard
 
 GROUPS = (
     ("critical", "Critical", "Fix before you release"),
@@ -23,17 +24,20 @@ GROUPS = (
     ("smell", "Smell", "Clean up when you can"),
 )
 SEVERITY_RANK = {"critical": 0, "warning": 1, "smell": 2}
-KIND_RANK = {"secret": 0, "security": 1, "bug": 2, "smell": 3}
-KIND_LABELS = {"secret": "Leaked secret", "security": "Security", "logic": "Logic bug",
+KIND_RANK = {"secret": 0, "security": 1, "dependency": 2, "bug": 3, "smell": 4}
+KIND_LABELS = {"secret": "Leaked secret", "security": "Security", "dependency": "Supply chain",
                "bug": "Likely bug", "smell": "Code quality"}
 
 DISCLAIMER = (
     "This is an automated scan of the app's decompiled code. Issues and their severity come from fixed "
-    "scanner rules, so the same app always gets the same result; the plain-English wording and the "
-    "'AI suggestions' section are written by an AI and can be wrong. The scan can miss problems and can "
-    "raise false alarms, so treat it as a starting point for review, not a guarantee that the app is safe."
+    "scanner rules, so the same app always gets the same result; the AI writes the plain-English wording. "
+    "It covers the checks listed under 'What we checked' and does not replace a full manual security audit."
 )
 
+
+IOS_DISCLAIMER = DISCLAIMER.replace(
+    "an automated scan of the app's decompiled code", "an automated scan of the iPhone app's settings, permissions "
+    "and the text inside it (its compiled code is not decompiled)")
 
 WEB_DISCLAIMER = DISCLAIMER.replace(
     "an automated scan of the app's decompiled code", "an automated scan of the code this website sends to "
@@ -54,14 +58,13 @@ def build_report(app_map: dict, scan_result: dict, triaged: dict, ai_result: dic
     explained = {f["id"]: f for f in ai_result["findings"]}
 
     issues = _merge_by_rule(items, explained)
+    if target == "web":
+        for issue in issues:
+            issue["standard"].pop("owasp_mobile", None)  # the Mobile Top 10 is for apps
     issues.sort(key=lambda i: (SEVERITY_RANK[i["severity"]], KIND_RANK.get(i["kind"], 9),
                                -i["occurrences"], i["rule_id"], _first_location(i)))
     for n, issue in enumerate(issues, 1):
         issue["id"] = f"I{n}"
-
-    suggestions = [_suggestion(b, items) for b in ai_result.get("logic_bugs", [])]
-    for n, s in enumerate(suggestions, 1):
-        s["id"] = f"S{n}"
 
     groups = {key: [i for i in issues if i["severity"] == key] for key, _, _ in GROUPS}
     summary = ai_result["app_summary"]
@@ -69,8 +72,8 @@ def build_report(app_map: dict, scan_result: dict, triaged: dict, ai_result: dic
         "target": target,
         "app": {
             "package_name": app_map["package_name"],
-            "one_liner": summary["one_liner"] or (f"Website {app_map['package_name']}" if target == "web"
-                                                  else f"Android app {app_map['package_name']}"),
+            "one_liner": summary["one_liner"] or {"web": "Website", "ios": "iPhone app"}.get(target, "Android app")
+                         + f" {app_map['package_name']}",
             "what_it_does": summary["what_it_does"],
             "how_it_works": summary["how_it_works"],
             "personal_data": summary["personal_data"],
@@ -83,10 +86,9 @@ def build_report(app_map: dict, scan_result: dict, triaged: dict, ai_result: dic
         "counts": {key: len(groups[key]) for key, _, _ in GROUPS},
         "result_fingerprint": result_fingerprint(issues),
         "issues": {key: groups[key] for key, _, _ in GROUPS},
-        "ai_suggestions": suggestions,
+        "attack_paths": find_attack_paths(issues),
         "ai_review": {
             "likely_false_alarms": sum(1 for i in issues if (i["ai_review"] or {}).get("verdict") == "likely_false_alarm"),
-            "suggestions": len(suggestions),
         },
         "scan": {
             **meta,
@@ -99,9 +101,26 @@ def build_report(app_map: dict, scan_result: dict, triaged: dict, ai_result: dic
             "app_code_files": app_map["app_code"]["java_files"],
             "total_code_files": app_map["stats"]["total_java_files"],
         },
+        "coverage": coverage(target, _found(issues), scan_result["errors"], _context(target, meta, app_map)),
         "warnings": warnings,
-        "disclaimer": WEB_DISCLAIMER if target == "web" else DISCLAIMER,
+        "disclaimer": {"web": WEB_DISCLAIMER, "ios": IOS_DISCLAIMER}.get(target, DISCLAIMER),
     }
+
+
+def _found(issues: list[dict]) -> dict[str, int]:
+    found: dict[str, int] = {}
+    for issue in issues:
+        found[issue["policy_rule"]] = found.get(issue["policy_rule"], 0) + issue["occurrences"]
+    return found
+
+
+def _context(target: str, meta: dict, app_map: dict) -> dict:
+    libraries = len(app_map.get("library_versions") or [])
+    if target == "web":
+        from scanner.web import is_local
+        url = meta.get("url") or ""
+        return {"https": url.startswith("https://"), "local": bool(url) and is_local(url), "libraries": libraries}
+    return {"apk_file": bool(meta.get("apk_sha256")), "libraries": libraries}
 
 
 def result_fingerprint(issues: list[dict]) -> str:
@@ -127,6 +146,7 @@ def _merge_by_rule(items: dict, explained: dict) -> list[dict]:
         issue = {
             "severity": rule.severity,
             "rule_id": rule_id,
+            "policy_rule": policy_key(first),
             "title": rule.title,
             "explanation": lead["explanation"],
             "fix": lead["fix"],
@@ -161,23 +181,12 @@ def _ai_review(examples: list[dict]) -> dict | None:
     return {"verdict": "confirmed", "reason": ""}
 
 
-def _suggestion(bug: dict, items: dict) -> dict:
-    source = items.get(bug.get("seen_in"))
-    return {
-        "suggested_severity": bug["severity"],
-        "title": bug["title"],
-        "explanation": bug["explanation"],
-        "fix": bug["fix"],
-        "confidence": bug["confidence"],
-        "kind_label": KIND_LABELS["logic"],
-        "found_by": "AI code review (not verified)",
-        "locations": [_location(source)] if source else [],
-    }
-
-
 def _location(item: dict) -> dict:
     where = ".".join(x for x in (item.get("class"), item.get("method")) if x)
-    return {"file": item["file"], "line": item["line"], "in": where or None}
+    loc = {"file": item["file"], "line": item["line"], "in": where or None}
+    if item.get("category") == "dependency":
+        loc["detail"] = item["message"]  # which library, its advisories and the fixed version
+    return loc
 
 
 def _first_location(issue: dict) -> tuple[str, int]:
@@ -210,7 +219,7 @@ def render_text(report: dict) -> str:
                 out.append(textwrap.fill(row, WIDTH, initial_indent="  • ", subsequent_indent="    "))
 
     rule = "═" * WIDTH
-    kind = "WEBSITE" if report.get("target") == "web" else "APP"
+    kind = {"web": "WEBSITE", "ios": "IPHONE APP"}.get(report.get("target"), "APP")
     out += [rule, f" {kind} SCAN REPORT · {app['package_name']}", rule]
     para(app["one_liner"])
     out += ["", "At a glance: " + " · ".join([
@@ -253,19 +262,35 @@ def render_text(report: dict) -> str:
             out.append(f"   {issue['kind_label']} · {std['control']}" + (f" · {std['cwe']}" if std["cwe"] else "")
                        + f" · found by {issue['found_by']}")
 
-    suggestions = report["ai_suggestions"]
-    if suggestions:
-        out += ["", "─" * WIDTH, f"💡 AI SUGGESTIONS - not verified, not counted above ({len(suggestions)})", "─" * WIDTH]
-        for s in suggestions:
-            where = "; ".join(f"{loc['file'].removeprefix('sources/')}:{loc['line']}" for loc in s["locations"])
+    paths = report.get("attack_paths") or []
+    if paths:
+        out += ["", "─" * WIDTH, f"⛓ HOW THESE ISSUES COMBINE ({len(paths)})", "─" * WIDTH]
+        for p in paths:
             out.append("")
-            out.append(textwrap.fill(f"• {s['title']} (AI rates it {s['suggested_severity']}, confidence "
-                                     f"{s['confidence']})", WIDTH, subsequent_indent="  "))
-            para(s["explanation"], "  ")
-            if s["fix"]:
-                para(f"How to fix: {s['fix']}", "  ")
-            if where:
-                out.append(f"  Where: {where}")
+            out.append(textwrap.fill(f"{ICONS[p['severity']]} {p['title']}", WIDTH, subsequent_indent="   "))
+            para(p["risk"], "   ")
+            para(f"Fix first: {p['fix_order']}", "   ")
+            out.append(f"   Based on: {', '.join(p['based_on'])}")
+    cov = report.get("coverage")
+    if cov:
+        c = cov["counts"]
+        out += ["", "═" * WIDTH, "WHAT WE CHECKED",
+                f"  {cov['checks_run']} checks ran: {c['passed']} passed, {c['found']} found issues"
+                + (f", {c['not_checked']} could not run" if c["not_checked"] else "")
+                + (f", {c['not_applicable']} did not apply" if c["not_applicable"] else "") + ".", "",
+                "  OWASP Top 10:2025"]
+        for row in cov["owasp_top10"]:
+            out.append(f"  {COVERAGE_ICONS[row['status']]} {row['label']}: {COVERAGE_TEXT[row['status']](row)}")
+        for row in cov["owasp_mobile"]:
+            if row is cov["owasp_mobile"][0]:
+                out += ["", "  OWASP Mobile Top 10:2024"]
+            out.append(f"  {COVERAGE_ICONS[row['status']]} {row['label']}: {COVERAGE_TEXT[row['status']](row)}")
+        missed = [ch for ch in cov["checks"] if ch["status"] == "not_checked"]
+        for ch in missed:
+            out.append(textwrap.fill(f"Could not run: {ch['title']} ({ch['reason']})", WIDTH, initial_indent="  ",
+                                     subsequent_indent="    "))
+        for note in [r["note"] for r in cov["owasp_top10"] if r.get("note")] + cov["limits"]:
+            out.append(textwrap.fill(f"Note: {note}", WIDTH, initial_indent="  ", subsequent_indent="    "))
 
     scan = report["scan"]
     out += ["", "═" * WIDTH, "ABOUT THIS SCAN"]
@@ -293,6 +318,16 @@ def render_text(report: dict) -> str:
     return "\n".join(out)
 
 
+COVERAGE_ICONS = {"issues": "❌", "passed": "✅", "partial": "◐", "incomplete": "⚠", "not_covered": "–"}
+COVERAGE_TEXT = {
+    "issues": lambda r: f"{r['issues']} issue{'s' if r['issues'] != 1 else ''} found ({r['checks']} checks)",
+    "passed": lambda r: f"no issues ({r['checks']} checks)",
+    "partial": lambda r: f"no issues in what can be checked automatically ({r['checks']} checks)",
+    "incomplete": lambda r: f"some checks could not run ({r['checks']} checks)",
+    "not_covered": lambda r: "not covered by this scan",
+}
+
+
 def _signature_line(sig: dict) -> str:
     if not sig["verified"]:
         return f"Signature: NOT valid ({sig['checked_by']})"
@@ -311,7 +346,8 @@ def _where(issue: dict) -> str:
     parts = []
     for loc in issue["locations"][:3]:
         short = loc["file"].removeprefix("sources/")
-        parts.append(f"{short}:{loc['line']}" + (f" ({loc['in']})" if loc["in"] else ""))
+        parts.append(f"{short}:{loc['line']}" + (f" ({loc['in']})" if loc["in"] else "")
+                     + (f" - {loc['detail']}" if loc.get("detail") else ""))
     text = "; ".join(parts)
     hidden = len(issue["locations"]) - 3
     more = issue["more_locations_count"] + max(0, hidden)

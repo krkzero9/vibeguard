@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 OUT="$PWD/vibeguard-share.zip"
 rm -f "$OUT"
 zip -qr "$OUT" vibeguard \
-  -x 'vibeguard/.env' 'vibeguard/team.env' 'vibeguard/.verify-secret' 'vibeguard/data/*' 'vibeguard/.venv/*' \
+  -x 'vibeguard/.env' 'vibeguard/team.env' 'vibeguard/.verify-secret' 'vibeguard/data/*' 'vibeguard/.venv/*' 'vibeguard/.git/*' \
      '*/__pycache__/*' '*.pyc' '*.DS_Store' 'vibeguard/tools/rea/*' \
      'vibeguard/samples/fdroid*.apk' 'vibeguard/samples/fdroidclient-*.zip'
 if [ -f vibeguard/team.env ]; then

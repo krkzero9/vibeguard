@@ -302,3 +302,54 @@ rules:
       - pattern: System.exit(...)
       - pattern: exitProcess(...)
       - pattern: kotlin.system.exitProcess(...)
+
+  - id: insecure-random
+    languages: [kotlin]
+    severity: WARNING
+    message: A predictable random generator (kotlin.random / java.util.Random / Math.random) makes a token, password or code.
+    metadata: {category: security, cwe: "CWE-338"}
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: val $NAME = <... Random.$M(...) ...>
+              - pattern: var $NAME = <... Random.$M(...) ...>
+              - pattern: val $NAME = <... Random(...).$M(...) ...>
+              - pattern: var $NAME = <... Random(...).$M(...) ...>
+              - pattern: val $NAME = <... Math.random() ...>
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: (?i).*(token|secret|passw|nonce|otp|salt|session|api_?key|reset|verif|invite).*
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  fun $FN(...): $T { ... }
+              - pattern-inside: |
+                  fun $FN(...) { ... }
+              - pattern-inside: |
+                  fun $FN(...): $T = $BODY
+              - pattern-inside: |
+                  fun $FN(...) = $BODY
+          - pattern-either:
+              - pattern: Random.$M(...)
+              - pattern: Random(...).$M(...)
+              - pattern: Math.random()
+              - pattern: $COLL.random()
+          - metavariable-regex:
+              metavariable: $FN
+              regex: (?i).*(token|secret|passw|nonce|otp|salt|session|api_?key|reset|verif|invite).*
+
+  - id: pending-intent-mutable
+    languages: [kotlin]
+    severity: INFO
+    message: A mutable PendingIntent can be changed by the app that receives it.
+    metadata: {category: security, cwe: "CWE-927"}
+    patterns:
+      - pattern-either:
+          - pattern: PendingIntent.$M($C, $REQ, $INTENT, $FLAGS, ...)
+          - pattern: android.app.PendingIntent.$M($C, $REQ, $INTENT, $FLAGS, ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(getActivity|getActivities|getBroadcast|getService|getForegroundService)$
+      - metavariable-regex:
+          metavariable: $FLAGS
+          regex: (?s)(.*\bFLAG_MUTABLE\b.*|^(33554432|167772160|301989888|570425344|1107296256)$)

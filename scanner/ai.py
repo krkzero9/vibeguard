@@ -24,13 +24,7 @@ import openai
 
 from scanner.policy import rule_for
 
-SEVERITIES = ("critical", "warning", "smell", "not_a_problem")
 VERDICTS = ("confirmed", "likely_false_alarm")
-SEVERITY_ALIASES = {
-    "high": "critical", "severe": "critical", "error": "critical",
-    "medium": "warning", "moderate": "warning", "low": "smell", "info": "smell",
-    "false_positive": "not_a_problem", "none": "not_a_problem", "ok": "not_a_problem",
-}
 MAX_HOSTS_IN_PROMPT = 40
 
 
@@ -178,11 +172,6 @@ Tasks:
 1. app_summary: from the package name, permissions, libraries, servers and code, explain what the app \
 does and how it works, what personal data it touches, and which outside services it talks to.
 2. findings: one entry for EVERY finding id in the input, using the same id.
-3. logic_bugs: suggestions only, shown separately as unverified. Mistakes you can see in the code \
-snippets that the scanner did NOT flag (wrong \
-condition, crash on missing value, error swallowed so the app misbehaves, file or connection never \
-closed, etc.). Only report what is visible in the shown code, cite the finding id whose snippet shows \
-it, at most 5. Return an empty list if you see none.
 
 Reply with ONLY a JSON object of this shape:
 {
@@ -197,10 +186,6 @@ Reply with ONLY a JSON object of this shape:
     {"id": "F1", "title": "max 10 words",
      "explanation": "2-3 sentences: what it is and what could happen", "fix": "1-2 sentences",
      "verdict": "confirmed|likely_false_alarm", "verdict_reason": "one sentence, or empty"}
-  ],
-  "logic_bugs": [
-    {"seen_in": "F3", "severity": "critical|warning|smell", "title": "max 10 words",
-     "explanation": "2-3 sentences", "fix": "1-2 sentences", "confidence": "high|medium|low"}
   ]
 }"""
 
@@ -213,19 +198,11 @@ _FINDING = {
                    "verdict": {"type": "string", "enum": list(VERDICTS)},
                    "verdict_reason": {"type": "string"}},
 }
-_SUGGESTION = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["seen_in", "severity", "title", "explanation", "fix", "confidence"],
-    "properties": {"seen_in": {"type": "string"}, **_TEXT,
-                   "severity": {"type": "string", "enum": ["critical", "warning", "smell"]},
-                   "confidence": {"type": "string", "enum": ["high", "medium", "low"]}},
-}
 _STR_LIST = {"type": "array", "items": {"type": "string"}}
 RESPONSE_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["app_summary", "findings", "logic_bugs"],
+    "required": ["app_summary", "findings"],
     "properties": {
         "app_summary": {
             "type": "object",
@@ -240,7 +217,6 @@ RESPONSE_SCHEMA = {
             },
         },
         "findings": {"type": "array", "items": _FINDING},
-        "logic_bugs": {"type": "array", "items": _SUGGESTION},
     },
 }
 
@@ -285,7 +261,17 @@ def language_note(language: str | None) -> str:
             "paths, code, class and method names exactly as they are.")
 
 
+IOS_INPUT_NOTE = """\
+- This is an iPhone app. Its Swift/Objective-C code is compiled and not shown. Files are the app's Info.plist and \
+entitlements (as XML) and text extracted from the compiled app and its bundled files, so judge settings, \
+permissions, keys and servers, not code structure.
+"""
+
+
 def system_prompt(target: str = "android") -> str:
+    if target == "ios":
+        return (SYSTEM_PROMPT.replace("an Android app to its owner", "an iPhone app to its owner")
+                .replace(DECOMPILED_NOTE, IOS_INPUT_NOTE))
     if target != "web":
         return SYSTEM_PROMPT
     return (SYSTEM_PROMPT.replace("an Android app to its owner", "a website to its owner")
@@ -324,7 +310,8 @@ def build_messages(app_map: dict, triaged: dict, target: str = "android", langua
 
 # ------------------------------------------------------------------------------ call + parse
 
-def call_llm(messages: list[dict], cfg: ProviderConfig) -> tuple[str, dict]:
+def call_llm(messages: list[dict], cfg: ProviderConfig, schema: dict | None = None,
+             schema_name: str = "apk_report") -> tuple[str, dict]:
     client = openai.OpenAI(
         api_key=_api_key(cfg),
         base_url=cfg.base_url,
@@ -340,7 +327,7 @@ def call_llm(messages: list[dict], cfg: ProviderConfig) -> tuple[str, dict]:
         kwargs["extra_body"] = cfg.extra_body
     if cfg.response_format == "json_schema":
         kwargs["response_format"] = {"type": "json_schema", "json_schema": {
-            "name": "apk_report", "strict": True, "schema": RESPONSE_SCHEMA}}
+            "name": schema_name, "strict": True, "schema": schema or RESPONSE_SCHEMA}}
     elif cfg.response_format == "json_object":
         kwargs["response_format"] = {"type": "json_object"}
 
@@ -417,18 +404,7 @@ def normalize(raw: dict, triaged: dict) -> tuple[dict, list[str]]:
         warnings.append(f"model skipped {len(missing)} finding(s): {', '.join(missing)} - used the policy text")
     findings = [{"id": i, **explained.get(i, _fallback(items[i]))} for i in items]
 
-    logic_bugs = []
-    for b in raw.get("logic_bugs", []) if isinstance(raw.get("logic_bugs"), list) else []:
-        if isinstance(b, dict) and b.get("title"):
-            bug = _suggestion(b)
-            if bug["severity"] == "not_a_problem":
-                continue
-            seen_in = items.get(b.get("seen_in"))
-            bug["seen_in"] = b.get("seen_in") if seen_in else None
-            bug["location"] = f"{seen_in['file']}:{seen_in['line']}" if seen_in else None
-            logic_bugs.append(bug)
-
-    return {"app_summary": app_summary, "findings": findings, "logic_bugs": logic_bugs[:5]}, warnings
+    return {"app_summary": app_summary, "findings": findings}, warnings
 
 
 def _for_ai(triaged: dict) -> list[dict]:
@@ -454,19 +430,6 @@ def _explained(d: dict, item: dict) -> dict:
     }
 
 
-def _suggestion(d: dict) -> dict:
-    severity = _text(d, "severity").lower().replace(" ", "_")
-    severity = SEVERITY_ALIASES.get(severity, severity)
-    confidence = _text(d, "confidence").lower()
-    return {
-        "severity": severity if severity in SEVERITIES else "warning",
-        "title": _text(d, "title"),
-        "explanation": _text(d, "explanation"),
-        "fix": _text(d, "fix"),
-        "confidence": confidence if confidence in ("high", "medium", "low") else "medium",
-    }
-
-
 def _fallback(item: dict) -> dict:
     """The policy's fixed wording - used when the AI is off or skipped this finding."""
     rule = rule_for(item)
@@ -482,10 +445,10 @@ def _fallback(item: dict) -> dict:
 
 def _looks_truncated(raw: dict, triaged: dict) -> bool:
     """JSON 'repair' on the provider side can silently drop everything after a broken string.
-    A missing tail section plus missing findings is the tell-tale sign."""
+    The findings come last, so most of them missing is the tell-tale sign (a few skipped ones use the policy text)."""
     expected = {item["id"] for item in _for_ai(triaged)}
     got = {f.get("id") for f in raw.get("findings", []) if isinstance(f, dict)}
-    return "logic_bugs" not in raw and bool(expected - got)
+    return len(expected - got) * 2 > len(expected)
 
 
 def explain(app_map: dict, triaged: dict, cfg: ProviderConfig | None = None, target: str = "android",
@@ -514,7 +477,7 @@ def explain(app_map: dict, triaged: dict, cfg: ProviderConfig | None = None, tar
             continue
 
         if _looks_truncated(raw, triaged):
-            failures.append(f"{model}: reply was cut off part-way (findings and logic_bugs missing)")
+            failures.append(f"{model}: reply was cut off part-way (most findings missing)")
             continue
 
         result, warnings = normalize(raw, triaged)

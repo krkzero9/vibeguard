@@ -1,4 +1,4 @@
-"""The "Bug fixing" ($50) and "Code improvement" ($150) tiers: fix issues in the customer's source code, and
+"""The "Secure & Auto-Fix" ($99) and "Deep Architecture Audit" ($199/$249) tiers: fix issues in the customer's source code, and
 keep a fix only when a re-scan proves it.
 
 - fix:     Critical and Warning issues.
@@ -40,8 +40,8 @@ from scanner.source import (fingerprint, git_apply_check, manifest_findings, pro
                             semgrep_files)
 
 FIX_SEVERITIES = ("critical", "warning")
-TIERS = {"fix": {"name": "Bug fixing", "severities": FIX_SEVERITIES},
-         "improve": {"name": "Code improvement", "severities": ("critical", "warning", "smell")}}
+TIERS = {"fix": {"name": "Secure & Auto-Fix", "severities": FIX_SEVERITIES},
+         "improve": {"name": "Deep Architecture Audit", "severities": ("critical", "warning", "smell")}}
 MAX_STRUCTURE_SUGGESTIONS = 6
 MAX_FILE_CHARS = 60_000
 MAX_ATTEMPTS = 2  # fixes the scanner rejected, per issue
@@ -76,12 +76,18 @@ Rules:
 """
 
 
+def _manual_dependency(f: dict) -> bool:
+    """Library problems are fixed with the package manager (which also updates the lockfile and its checksums),
+    not by editing code. An unpinned version is the exception: pinning it is an edit a re-scan can prove."""
+    return f.get("category") == "dependency" and f["policy_rule"] != "dependency-unpinned"
+
+
 def plan(findings: list[dict], severities: tuple[str, ...] = FIX_SEVERITIES) -> tuple[list[dict], list[dict], list[dict]]:
     """Split findings into (groups to fix, manual actions, out of scope for this tier)."""
     groups: dict[tuple[str, str], dict] = {}
     manual, later = [], []
     for f in sorted(findings, key=lambda f: (f["file"], f["line"])):
-        if f["policy_rule"] == "secret":
+        if f.get("category") == "secret" or f["policy_rule"] == "secret" or _manual_dependency(f):
             manual.append(f)
         elif f["severity"] not in severities:
             later.append(f)
@@ -360,6 +366,10 @@ def _apply_edits(text: str, edits: list[dict]) -> tuple[str, str | None]:
 
 
 def _scan_one(path: Path, root: Path) -> tuple[Counter, bool]:
+    if path.name == "package.json" or (path.name.startswith("requirements") and path.suffix == ".txt"):
+        from scanner.supply_chain import file_findings
+        found, unreadable = file_findings(path, root)
+        return Counter(f.rule_id for f in found), unreadable
     if path.name == "AndroidManifest.xml":
         found = manifest_findings(path, root)
         return Counter(f.rule_id for f in found), any(f.rule_id == "manifest-unreadable" for f in found)
@@ -399,6 +409,14 @@ def _result(group: dict, status: str, reason: str, summary: str = "", diff: str 
 
 
 def _manual(f: dict) -> dict:
+    if f.get("category") == "dependency":
+        # Libraries are upgraded with the package manager, which also updates the lockfile and its checksums.
+        rule = RULES.get(f["policy_rule"])
+        upgrade = (f.get("extra") or {}).get("upgrade")
+        return {"rule_id": f["policy_rule"], "title": f["title"], "file": f["file"], "line": f["line"],
+                "what": f.get("message", ""),
+                "action": " ".join(x for x in (f.get("message", ""), f"Run: {upgrade}" if upgrade else "",
+                                                "" if upgrade else (rule.fix if rule else "")) if x)}
     return {"rule_id": f["policy_rule"], "title": f["title"], "file": f["file"], "line": f["line"],
             "what": f.get("message", ""),
             "action": ("Revoke this key in the provider's dashboard and create a new one: it is already inside copies "
@@ -434,8 +452,12 @@ def _zip(root: Path, dest: Path) -> None:
 
 
 def _coverage(scan, tool_errors: list[str]) -> dict:
+    deps = scan.dependencies or {}
     return {"java_files": len(scan.java_files), "kotlin_files": len(scan.kotlin_files), "manifests": scan.manifests,
-            "web_files": len(scan.web_files), "not_checked": scan.not_checked, "tool_errors": tool_errors}
+            "web_files": len(scan.web_files), "python_files": len(scan.python_files), "not_checked": scan.not_checked,
+            "tool_errors": tool_errors,
+            "libraries": deps.get("count", 0), "dependency_files": deps.get("files", []),
+            "vulnerabilities_checked_at": deps.get("vulnerabilities_checked_at")}
 
 
 def _counts(findings: list[dict]) -> dict:
@@ -460,27 +482,50 @@ def preview(root: Path) -> dict:
     by_rule: dict[str, dict] = {}
     for f in scan.findings:
         item = by_rule.setdefault(f["policy_rule"], {"rule_id": f["policy_rule"], "title": f["title"],
-                                                     "severity": f["severity"], "occurrences": 0, "files": set()})
+                                                     "severity": f["severity"], "kind": f["category"],
+                                                     "occurrences": 0, "files": set()})
         item["occurrences"] += 1
         item["files"].add(f["file"])
     order = {"critical": 0, "warning": 1, "smell": 2}
     issues = sorted(by_rule.values(), key=lambda i: (order[i["severity"]], -i["occurrences"], i["rule_id"]))
     for i in issues:
         i["files"] = len(i["files"])
-        i["fixable"] = i["severity"] in FIX_SEVERITIES and i["rule_id"] != "secret"
-        i["standard"] = standard(RULES[i["rule_id"]]) if i["rule_id"] in RULES else None
-    return {
+        i["fixable"] = (i["severity"] in FIX_SEVERITIES and i["kind"] != "secret"
+                        and not _manual_dependency({"category": i["kind"], "policy_rule": i["rule_id"]}))
+    return {  # no standard (MASVS / CWE / OWASP) per issue: that detail is part of the paid result
         "locked": True, "target": "source", "project": root.name,
         "counts": _counts(scan.findings), "result_fingerprint": fingerprint(scan.findings),
         "fixable_issues": len(groups), "fixable_occurrences": sum(len(g["findings"]) for g in groups),
         "manual_actions": len(manual), "not_in_this_tier": len(later), "issues": issues,
+        "manual_keys": sum(1 for f in manual if not _manual_dependency(f)),
+        "manual_upgrades": sum(1 for f in manual if _manual_dependency(f)),
         "improve": {"fixable_issues": len(improve_groups), "smell_issues": len(improve_groups) - len(groups),
                     "structure_issues": len(structure),
                     "structure": [{k: s[k] for k in ("rule_id", "title", "file", "method", "lines", "parameters", "source")}
                                   for s in structure]},
         "coverage": _coverage(scan, scan.errors),
+        "checks": checks_certificate(scan),
+        "attack_paths": [{k: p[k] for k in ("id", "title", "severity")} for p in _attack_paths(issues)],
         "scan": {"apk_name": root.name, "policy_version": POLICY_VERSION},
     }
+
+
+def _attack_paths(issues: list[dict]) -> list[dict]:
+    from scanner.chains import find_attack_paths
+    return find_attack_paths([{"policy_rule": i["rule_id"], "id": f"I{n}"} for n, i in enumerate(issues, 1)])
+
+
+def checks_certificate(scan) -> dict:
+    """The "What we checked" certificate for an uploaded project (see scanner/catalog.py)."""
+    from scanner.catalog import coverage
+    found = Counter(f["policy_rule"] for f in scan.findings)
+    web_only = bool(scan.web_files) and not (scan.java_files or scan.kotlin_files or scan.manifests)
+    deps = scan.dependencies or {}
+    context = {"java": bool(scan.java_files), "kotlin": bool(scan.kotlin_files), "web": bool(scan.web_files),
+               "python": bool(scan.python_files),
+               "manifests": bool(scan.manifests), "web_only": web_only, "ecosystems": deps.get("ecosystems", []),
+               "libraries": deps.get("count", 0)}
+    return coverage("source", dict(found), scan.errors, context)
 
 
 __all__ = ["fix_project", "plan", "preview", "project_files"]

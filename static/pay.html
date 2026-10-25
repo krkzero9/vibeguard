@@ -5,54 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VibeGuard Checkout</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <style>
   :root {
-    --bg: #f1f4ef; --card: #ffffff; --surface-2: #f4f7f1; --text: #141a12; --muted: #58634f; --faint: #828e78; --border: #d7ddd2;
-    --accent: #3f7d1e; --accent-text: #ffffff; --accent-soft: #e3f0d6;
-    --warning: #9a6a12; --warning-bg: #f6ebd6; --fine: #3f7d1e; --fine-bg: #e3f0d6; --critical: #b4322a; --critical-bg: #f7e2e0;
-    --shadow: 0 1px 2px rgba(16,24,16,.06), 0 8px 24px rgba(16,24,16,.07);
-    --display: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --bg: #eff1ea; --card: #ffffff; --surface-2: #f3f5ee; --text: #121410; --muted: #565b51; --faint: #80857a; --border: #dfe2d8;
+    --lime: #a8f26b; --lime-strong: #94e255; --accent: #2f6d16; --accent-text: #121410; --accent-soft: #edfadd;
+    --warning: #946410; --warning-bg: #f8eed9; --fine: #2f6d16; --fine-bg: #e6f6d5; --critical: #b4322a; --critical-bg: #f9e3e1;
+    --shadow: 0 1px 2px rgba(18,20,16,.05), 0 6px 20px rgba(18,20,16,.06);
+    --display: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-    --bg: #0a0e09; --card: #121810; --surface-2: #0e130c; --text: #e7ece2; --muted: #9aa78d; --faint: #6a7760; --border: #242c1f;
-    --accent: #8fd14f; --accent-text: #0a1204; --accent-soft: #1c2a12;
-    --warning: #d9a23f; --warning-bg: #352a16; --fine: #8fd14f; --fine-bg: #1c2a12; --critical: #e86b62; --critical-bg: #3a1f1d;
-    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 34px rgba(0,0,0,.55); color-scheme: dark;
-  } }
-  :root[data-theme="dark"] {
-    --bg: #0a0e09; --card: #121810; --surface-2: #0e130c; --text: #e7ece2; --muted: #9aa78d; --faint: #6a7760; --border: #242c1f;
-    --accent: #8fd14f; --accent-text: #0a1204; --accent-soft: #1c2a12;
-    --warning: #d9a23f; --warning-bg: #352a16; --fine: #8fd14f; --fine-bg: #1c2a12; --critical: #e86b62; --critical-bg: #3a1f1d;
-    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 34px rgba(0,0,0,.55); color-scheme: dark;
-  }
   * { box-sizing: border-box; }
+
+  /* Logo: the check mark draws itself, and the badge tilts on hover. */
+  .vg-logo { transition: transform .25s ease; }
+  .vg-logo .tick { stroke-dasharray: 14; stroke-dashoffset: 14; animation: vg-draw .7s .3s cubic-bezier(.6,0,.2,1) forwards; }
+  @keyframes vg-draw { to { stroke-dashoffset: 0; } }
+  a:hover > .vg-logo, .brand:hover .vg-logo { transform: rotate(-8deg) scale(1.06); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .vg-logo .tick { stroke-dashoffset: 0; }
+  }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
   main { max-width: 480px; margin: 0 auto; padding: 32px 16px 64px; }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-  .brand svg { width: 26px; height: 31px; }
-  .brand b { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
-  .brand b span { color: var(--accent); }
+  .brand svg { width: 28px; height: 28px; }
+  .brand b { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -.03em; }
+  .brand b span { background: var(--lime); color: #121410; padding: 0 5px; border-radius: 6px; margin-left: 2px; }
   .brand .tag { font: 12px var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin: 16px 0; box-shadow: var(--shadow); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin: 16px 0; box-shadow: var(--shadow); }
   .demo { background: var(--warning-bg); color: var(--warning); border-radius: 10px; padding: 12px 14px; font-weight: 600; }
   .demo span { display: block; font-weight: 400; font-size: 13.5px; }
-  h1 { font-family: var(--display); font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+  h1 { font-family: var(--display); font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 4px; }
   .muted { color: var(--muted); }
   .small { font-size: 14px; }
   .line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
   .line:last-child { border-bottom: none; }
   .line span:first-child { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--faint); padding-top: 2px; }
   .line span:last-child { text-align: right; overflow-wrap: anywhere; }
-  .total { font-family: var(--display); font-size: 24px; font-weight: 800; }
+  .total { font-family: var(--display); font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
   .mono { font-family: var(--mono); font-size: 13px; }
-  button { font: 600 15px var(--body); border-radius: 10px; padding: 12px 18px; cursor: pointer; border: 1px solid var(--border);
+  button { font: 600 15px var(--body); border-radius: 999px; padding: 12px 18px; cursor: pointer; border: 1px solid var(--border);
            background: var(--card); color: var(--text); width: 100%; margin-top: 10px; transition: transform .08s, filter .15s; }
-  button.primary { font-family: var(--display); font-weight: 700; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-  button.primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+  button.primary { font-family: var(--display); font-weight: 600; background: var(--lime); color: #121410; border-color: var(--lime); }
+  button.primary:hover:not(:disabled) { transform: translateY(-1px); background: var(--lime-strong); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   .status { border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
   .status.ok { background: var(--fine-bg); color: var(--fine); }
@@ -65,10 +65,7 @@
 <body>
 <main>
   <div class="brand">
-    <svg viewBox="0 0 34 40" fill="none" aria-hidden="true">
-      <path d="M17 2 31 7v13c0 9-6 15-14 18C9 35 3 29 3 20V7z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
-      <path d="m11 21 4 4 8-8" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
+    <svg class="vg-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#a8f26b"/><path d="M16 6.2 24.2 9.3v6.3c0 5.1-3.5 8.8-8.2 10.6-4.7-1.8-8.2-5.5-8.2-10.6V9.3z" fill="#121410"/><path class="tick" d="m12 16.1 2.8 2.8 5.3-5.5" fill="none" stroke="#a8f26b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b>Vibe<span>Guard</span></b><span class="tag">checkout</span><span style="margin-left:auto" data-lang-host></span>
   </div>
   <div class="demo" role="note">Demo checkout: no real payment

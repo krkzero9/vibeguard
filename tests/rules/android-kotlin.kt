@@ -167,3 +167,32 @@ class Unzip {
         val out = File(dir, item.name)
     }
 }
+
+class KotlinTokens {
+    fun makeSession(): String {
+        // ruleid: insecure-random
+        val sessionToken = Random.nextLong().toString(16)
+        return sessionToken
+    }
+
+    // ruleid: insecure-random
+    fun generateOtp(): String = (1..6).map { ('0'..'9').random() }.joinToString("")
+
+    fun rollDice(): Int {
+        // ok: insecure-random
+        return Random.nextInt(1, 7)
+    }
+
+    fun safeToken(): String {
+        // ok: insecure-random
+        val sessionToken = java.security.SecureRandom().nextLong().toString(16)
+        return sessionToken
+    }
+
+    fun notify(context: Context, intent: android.content.Intent) {
+        // ruleid: pending-intent-mutable
+        val a = android.app.PendingIntent.getActivity(context, 0, intent, android.app.PendingIntent.FLAG_MUTABLE)
+        // ok: pending-intent-mutable
+        val b = android.app.PendingIntent.getActivity(context, 0, intent, android.app.PendingIntent.FLAG_IMMUTABLE)
+    }
+}

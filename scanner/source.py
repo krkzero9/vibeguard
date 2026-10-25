@@ -1,6 +1,6 @@
 """Scanning an uploaded Android source project (a .zip) with the same rules as the APK scan.
 
-Used by the "Bug fixing" tier: the APK scan finds problems in the decompiled app, but fixes have to be
+Used by the fixing tiers: the APK scan finds problems in the decompiled app, but fixes have to be
 made in the developer's own source code, so the source is scanned directly.
 
 Java files are checked with rules/android.yml and Kotlin files with rules/android-kotlin.yml (same rule
@@ -20,11 +20,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from scanner.ingest import UnpackedApk
-from scanner.policy import rule_for
+from scanner.policy import policy_key, rule_for
 from scanner.scan import RULES_FILE, Finding, ScanError, _check_manifest, _run, run_gitleaks
 
 KOTLIN_RULES_FILE = RULES_FILE.parent / "android-kotlin.yml"
 WEB_RULES_FILE = RULES_FILE.parent / "web.yml"
+SERVER_RULES_FILE = RULES_FILE.parent / "server.yml"  # Node API routes and Python server code
 WEB_SUFFIXES = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
 MAX_WEB_FILE_BYTES = 1024 * 1024  # anything bigger is a bundle or generated file, not hand-written code
 
@@ -36,7 +37,9 @@ SKIP_DIRS = {"build", ".gradle", ".idea", ".git", "node_modules", ".cxx", ".exte
              "intermediates", "__MACOSX",
              # web build output and tool caches
              ".next", ".nuxt", ".svelte-kit", ".vercel", ".netlify", ".turbo", ".expo", "dist", "out", "coverage",
-             ".cache", ".parcel-cache", "bower_components"}
+             ".cache", ".parcel-cache", "bower_components",
+             # Python environments and caches
+             "venv", ".venv", "site-packages", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache"}
 
 
 # Never unpacked or stored: signing keys and local secrets have nothing to scan and must not leave the
@@ -66,6 +69,8 @@ class SourceScan:
     parse_errors: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     web_files: list[str] = field(default_factory=list)
+    dependencies: dict = field(default_factory=dict)  # dependency files, ecosystems and how many packages
+    python_files: list[str] = field(default_factory=list)
 
 
 def unpack_source_zip(zip_path: Path, dest: Path) -> tuple[Path, list[str]]:
@@ -137,20 +142,23 @@ def web_files(root: Path) -> list[Path]:
     return sorted(files)
 
 
-def scan_source(root: Path, gitleaks: bool = True) -> SourceScan:
+def scan_source(root: Path, gitleaks: bool = True, supply_chain_checks: bool = True) -> SourceScan:
     java = project_files(root, ".java")
     kotlin = project_files(root, ".kt")
     scripts = project_files(root, ".kts")
     manifests = [p for p in project_files(root, ".xml") if p.name == "AndroidManifest.xml"]
     web = web_files(root)
-    if not java and not kotlin and not manifests and not web:
+    python = [p for p in project_files(root, ".py") if p.stat().st_size <= MAX_WEB_FILE_BYTES]
+    dependency_files = [p for n in ("package.json", "requirements.txt", "build.gradle", "build.gradle.kts")
+                        for p in project_files(root, n)]
+    if not java and not kotlin and not manifests and not web and not python and not dependency_files:
         raise SourceError("No supported source code found. VibeGuard checks Android projects (.java, .kt, "
-                          "AndroidManifest.xml) and web projects (.js, .jsx, .ts, .tsx).")
+                          "AndroidManifest.xml), web projects (.js, .jsx, .ts, .tsx) and Python code (.py).")
     web_only = bool(web) and not (java or kotlin or manifests)
 
     findings: list[Finding] = []
     errors: list[str] = []
-    code_findings, parse_errors = semgrep_files(java + kotlin + web, root)
+    code_findings, parse_errors = semgrep_files(java + kotlin + web + python, root)
     findings += code_findings
     for manifest in manifests:
         findings += manifest_findings(manifest, root)
@@ -170,10 +178,23 @@ def scan_source(root: Path, gitleaks: bool = True) -> SourceScan:
         except ScanError as e:
             errors.append(f"gitleaks: {e}")
 
+    # The libraries the project is built from (package.json, lockfiles, requirements.txt, Gradle files).
+    from scanner import supply_chain
+    deps, dep_findings, dependencies = supply_chain.project_dependencies(root)
+    findings += dep_findings
+    if deps and supply_chain_checks:
+        for name, check in (("osv", lambda: supply_chain.vulnerability_findings(deps)),
+                            ("registry", lambda: supply_chain.registry_findings(deps, root))):
+            try:
+                findings += check()
+            except ScanError as e:
+                errors.append(f"{name}: {e}")
+        dependencies["vulnerabilities_checked_at"] = supply_chain.queried_at()
+
     rel = lambda p: p.relative_to(root).as_posix()  # noqa: E731
     return SourceScan(root, [_with_policy(f) for f in findings], [rel(p) for p in java], [rel(p) for p in kotlin],
                       [rel(p) for p in manifests], [rel(p) for p in scripts], parse_errors, errors,
-                      [rel(p) for p in web])
+                      [rel(p) for p in web], dependencies, [rel(p) for p in python])
 
 
 def semgrep_files(files: list[Path], root: Path) -> tuple[list[Finding], list[str]]:
@@ -188,6 +209,8 @@ def semgrep_files(files: list[Path], root: Path) -> tuple[list[Finding], list[st
         configs += ["--config", str(KOTLIN_RULES_FILE)]
     if any(f.suffix in WEB_SUFFIXES for f in files):
         configs += ["--config", str(WEB_RULES_FILE)]
+    if any(f.suffix in WEB_SUFFIXES or f.suffix == ".py" for f in files):
+        configs += ["--config", str(SERVER_RULES_FILE)]
     cmd = ["semgrep", "scan", "--json", "--quiet", "--metrics=off", "--disable-version-check", "--no-git-ignore",
            "--max-target-bytes=5000000", "--timeout=20", *configs] + [str(f) for f in files]
     result = _run(cmd)
@@ -230,7 +253,7 @@ def _with_policy(f: Finding) -> dict:
     rule = rule_for(d)
     d["severity"] = rule.severity
     d["title"] = rule.title
-    d["policy_rule"] = "secret" if d["category"] == "secret" else d["rule_id"]
+    d["policy_rule"] = policy_key(d)
     return d
 
 

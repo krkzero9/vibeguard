@@ -18,9 +18,14 @@ tools/rea/jar/
 # Third-party test apps and archives (download them, see README)
 samples/fdroid*.apk
 samples/fdroidclient-*.zip
+samples/*.ipa
 *.tar.gz
 
 # Editors and macOS
 .DS_Store
 .idea/
 .vscode/
+
+# Built landing page for Vercel (python deploy/make_vercel_site.py)
+deploy/vibeguard-landing/
+.vercel/

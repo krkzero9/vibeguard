@@ -24,15 +24,16 @@ sent). Payments are a demo: pressing Pay unlocks the report without taking money
 
 **AI explanations and fixes (optional):** get a key at https://openrouter.ai and start with
 `OPENROUTER_API_KEY=sk-or-... docker compose up` (or `-e OPENROUTER_API_KEY=...` with `docker run`). Without
-a key every scan still works and finds the same issues, with the rules' standard wording; Bug fixing and
-Code improvement need the key. **Never put a key into the image or share it with the image.**
+a key every scan still works and finds the same issues, with the rules' standard wording; Secure & Auto-Fix and
+the Deep Architecture Audit need the key. **Never put a key into the image or share it with the image.**
 
 ## Try it
 
 - **Android app:** download https://f-droid.org/F-Droid.apk and upload it. The reference copy
-  (`samples/fdroid.apk`, not in the share zip) gives 1 critical, 4 warnings, 7 smells, fingerprint
-  `8528083a414fad21`; a newer F-Droid release can give slightly different numbers.
-- **Website:** click "Scan the built-in demo site" (http://127.0.0.1:8100, 17 planted problems).
+  (`samples/fdroid.apk`, not in the share zip) gives 1 critical, 4 warnings, 9 smells, fingerprint
+  `0d450db09181b472`; a newer F-Droid release can give slightly different numbers.
+- **Website:** click "Scan the built-in demo site" (http://127.0.0.1:8100: 7 critical, 13 warnings, 7 smells,
+  all planted on purpose).
   To scan a site running on your own computer outside Docker, use `http://host.docker.internal:3000`.
 - **Fix my code:** upload `samples/web-demo-src.zip` (web) or `samples/taskpal-src.zip` (Android).
 

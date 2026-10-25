@@ -34,7 +34,8 @@ def run_pipeline(target: str | Path, use_ai: bool = True, keep_files: bool = Fal
     engine is rea, jadx or auto; None uses APK_ENGINE. The decompiled code is deleted afterwards
     unless keep_files is set or a folder was passed in.
     """
-    return finish_report(scan_apk(target, keep_files, apk_name, engine), use_ai)
+    scan = scan_ipa if str(target).lower().endswith(".ipa") else scan_apk
+    return finish_report(scan(target, keep_files, apk_name, engine), use_ai)
 
 
 def run_web_pipeline(url: str, use_ai: bool = True, keep_files: bool = False) -> dict:
@@ -83,6 +84,36 @@ def scan_apk(target: str | Path, keep_files: bool = False, apk_name: str | None 
             unpacked.cleanup()
 
 
+def scan_ipa(target: str | Path, keep_files: bool = False, apk_name: str | None = None, engine: str | None = None) -> dict:
+    """An iPhone app (.ipa): settings, permissions and the text inside it (see scanner/ios.py)."""
+    from scanner.ios import scan_ipa as read_ipa
+
+    target = Path(target)
+    started = time.monotonic()
+    unpacked, app_map, scan_result = read_ipa(target)
+    try:
+        t = time.monotonic()
+        triaged = triage(unpacked, scan_result)
+        meta = {
+            "apk_name": apk_name or target.name,
+            "apk_sha256": _sha256(target),
+            "scanned_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "seconds_by_step": {"read_app": round(t - started, 1), "triage": round(time.monotonic() - t, 1)},
+            "engine_version": ENGINE_VERSION,
+            "rules_sha256": hashlib.sha256(RULES_FILE.read_bytes()).hexdigest()[:16],
+            "tool_versions": {k: v for k, v in tool_versions().items() if k == "gitleaks"},
+            "reverse_engineering": unpacked.provenance,
+            "warnings": list(unpacked.warnings),
+        }
+        if keep_files:
+            meta["decompiled_folder"] = str(unpacked.work_dir)
+        return {"target": "ios", "app_map": app_map, "scan_result": scan_result, "triaged": triaged,
+                "meta": meta, "scan_seconds": round(time.monotonic() - started, 1)}
+    finally:
+        if not keep_files:
+            unpacked.cleanup()
+
+
 def scan_web(url: str, keep_files: bool = False) -> dict:
     from scanner.web import WEB_RULES_FILE, scan_website
 
@@ -127,8 +158,8 @@ def finish_report(state: dict, use_ai: bool = True, language: str | None = None)
         ai_seconds = round(time.monotonic() - t, 1)
         meta["seconds_by_step"]["ai"] = ai_seconds
     meta["seconds_total"] = round(state["scan_seconds"] + ai_seconds, 1)
-    if target == "web":
-        meta["target"] = "web"
+    if target in ("web", "ios"):
+        meta["target"] = target
     return build_report(state["app_map"], state["scan_result"], state["triaged"], ai_result, meta)
 
 

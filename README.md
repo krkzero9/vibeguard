@@ -12,23 +12,60 @@ problem in plain English and can fix it in your code, keeping a fix only when a 
 
 | Scan | You give it | You get |
 |---|---|---|
-| **Android app** | An `.apk` file | Leaked keys, unsafe settings, insecure network calls, weak crypto, signature problems |
+| **Android app** | An `.apk` file | Leaked keys, unsafe settings, insecure network calls, weak crypto, signature problems; for Flutter apps, keys in the compiled Dart code |
+| **iPhone app** | An `.ipa` file exported from Xcode | App Transport Security switched off, development builds, permissions, leaked keys and unencrypted servers (the compiled Swift code itself is not decompiled) |
 | **Website** | Your site's address (you prove you own it with a tag or file) | Keys in the JavaScript, unsafe code, missing security headers, weak cookies, exposed `.env` / `.git` |
-| **Source code** | A `.zip` of your Android (Java, Kotlin) or web (JavaScript, TypeScript, React, Next.js) project | The same checks on your own code, plus fixes |
+| **Source code** | A `.zip` of your Android (Java, Kotlin), web (JavaScript, TypeScript, React, Next.js) or Python project | The same checks on your own code, server code (API routes, Flask, FastAPI, Django) included, plus fixes |
 
-Every issue is rated **Critical**, **Warning** or **Smell** and mapped to OWASP (MASVS for apps, ASVS for websites)
-and a CWE number.
+All three also check the **libraries** you build on: every exact library version (lockfiles, `requirements.txt`, Gradle
+files, an app's built-in version files, version banners on a website) is looked up in the OSV.dev vulnerability
+database, and uploaded projects are checked for **packages that don't exist or are brand new** (AI tools sometimes
+invent package names that attackers then register), unpinned versions, a missing lockfile and copyleft licences.
+
+Every issue is rated **Critical**, **Warning** or **Smell** and mapped to the **OWASP Top 10:2025** (plus the
+**Mobile Top 10:2024** for apps), OWASP MASVS or ASVS, and a CWE number.
+
+Every report, the free one included, ends with a **"What we checked" certificate**: each check that ran (44 for an
+app, 40 for a website, up to 70 for source code) marked as passed, found, could not run (with the reason) or did not
+apply, and a summary per OWASP Top 10 category. Categories no automated scan can fully judge (A06 Insecure Design,
+A09 Logging and Alerting) say so.
 
 ## Plans
+
+The landing page (`/`) shows these three packages, a free-scan button and a waitlist form.
+
+**Waitlist.** Sign-ups are saved in a Supabase table: run [docs/supabase-waitlist.sql](docs/supabase-waitlist.sql)
+once in Supabase's SQL editor. Anyone can add a sign-up with the public anon key, but only the emails in
+`waitlist_admins`, signed in with Google, can read or delete them, on **`/admin/waitlist`** (with CSV download). No
+service_role key is used. Without Supabase (or with `WAITLIST_STORE=files`) sign-ups go to `data/waitlist/` and the
+admin page shows them only to the emails in `ADMIN_EMAILS`. Set `CONTACT_EMAIL` to show an address in the
+footer.
+
+**Landing page on Vercel.** `python deploy/make_vercel_site.py` builds `deploy/vibeguard-landing/` (the landing page,
+its script, translations and logo, `site-config.js` with only public settings, and a `vercel.json` with a strict
+Content-Security-Policy, HSTS, frame, nosniff, referrer and permissions headers). Deploy it with
+`cd deploy/vibeguard-landing && npx vercel deploy --prod`. While `APP_URL` is empty the "try it" buttons open the
+waitlist; set `APP_URL` to the app's address once it is online and rebuild.
 
 | Plan | Price | What's included |
 |---|---|---|
 | Free scan | $0 | How many problems there are and what they are called |
-| Bug report | $9 | Where each problem is, why it matters, how to fix it, and a ready-made prompt for your AI tool |
-| Bug fixing | $50 | Every critical issue and warning fixed in your source code, each fix proven by a re-scan; download a patch or the fixed project |
-| Code improvement | $150 | Bug fixing, plus messy code cleaned up, a structure review with refactoring plans, and a pull request ready to open |
+| Quick-Scan & Report | $29 | What's risky and what's already fine, what to do first in plain language, where each problem is, the attack paths and a ready-made prompt for your AI tool |
+| Secure & Auto-Fix | $99 | Every critical issue and warning fixed in your source code, each fix proven by a re-scan; download a patch or the fixed project, or open it as a GitHub pull request |
+| Deep Architecture Audit | $199 website · $249 Android or both | Secure & Auto-Fix, plus smells cleaned up, a structure review with refactoring plans, a ready-to-open pull request and the "What we checked" certificate to hand over |
 
 5 free scans a day per account. Scanning the same file again is free.
+
+## How issues combine
+
+Single findings often look harmless; together they can be an attack. The text and JSON reports have a **"⛓ How
+these issues combine"** section:
+
+- **Attack paths** come from 10 fixed chain rules (`scanner/chains.py`), for example "injected scripts could steal
+  your users' logins" (HTML injection + tokens in localStorage) or "installing your project could run an attacker's
+  package" (an invented package name + no lockfile). Each names the issues it is based on and what to fix first. They
+  are decided by the issues found, so they never change the counts or the fingerprint. The free result shows their
+  titles. They are in the downloaded text and JSON reports; the report page itself keeps to a one-page summary.
 
 ## Results you can trust
 
@@ -61,7 +98,7 @@ and a CWE number.
 | Finding problems | Semgrep with VibeGuard's own rules (`rules/`), Gitleaks, apksig, VibeGuard's checks for app settings, headers, cookies and exposed files |
 | Decompiling apps | jadx (about 1 minute) or the deep engine (about 13 minutes, method by method) |
 | Explaining and fixing | Any OpenRouter model (default `z-ai/glm-5.2`) |
-| App | Python 3.14, FastAPI, plain HTML and JavaScript, Supabase sign-in (Google or email) |
+| App | Python 3.14, FastAPI, plain HTML and JavaScript, Supabase sign-in with Google |
 
 ## Quick start
 
@@ -134,16 +171,18 @@ docs/TECHNICAL.md   full technical guide: API, plans, fixer, sign-in, settings, 
 .venv/bin/python -m unittest discover -s tests
 ```
 
-76 tests cover the severity policy, rules, billing, limits, sign-in, website checks, the fixer, cancelling and the
-German text. Add `RUN_GOLDEN=1` (with `samples/fdroid.apk`) for the full F-Droid check: 1 critical, 4 warnings,
-7 smells, fingerprint `8528083a414fad21`.
+111 tests cover the severity policy, the attack paths, every rule (annotated examples in `tests/rules/`), the checks catalogue, the
+supply-chain checks (with canned database answers),
+billing, limits, sign-in, website checks, the fixer, cancelling and the German text. Add `RUN_GOLDEN=1` (with
+`samples/fdroid.apk`) for the full F-Droid check: 1 critical, 4 warnings, 9 smells, fingerprint `0d450db09181b472`.
 
 ## Limits
 
 - Automated scanning can miss problems and raise false alarms. Fixed code is not compiled here: build and test
   before you release.
-- Logic and permission problems (for example a Supabase table without row-level security) are not checked yet.
-- No iOS apps or Flutter (Dart) code yet. Server code (Python, Node API routes) in uploaded projects is not scanned.
+- iPhone apps and Flutter apps are checked for settings, permissions and keys, but their compiled code is not
+  decompiled. App Store downloads of iPhone apps are encrypted; scan the .ipa exported from Xcode.
+- Live database access rules (for example Supabase row level security) are not tested against your backend.
 - Data is stored as JSON files in `data/`, which suits one server.
 
 ## Responsible use

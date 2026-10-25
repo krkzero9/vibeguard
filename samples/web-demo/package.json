@@ -1,0 +1,11 @@
+{
+  "name": "taskpal-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Test fixture for VibeGuard with deliberate supply-chain problems: an old lodash, a package name that does not exist, an unpinned version and no lockfile.",
+  "dependencies": {
+    "lodash": "4.17.15",
+    "react-supabase-auth-helpers-pro": "^2.1.0",
+    "axios": "latest"
+  }
+}

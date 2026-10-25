@@ -56,12 +56,107 @@ and the structure review are written by the AI in German (the `vg_lang` cookie).
 the downloads (`fixes.patch`, PR description, text report) stay in English. The example report has a German copy,
 `static/sample-report.de.json` (same scan, same fingerprint).
 
+## What we checked: the checks catalogue
+
+`scanner/catalog.py` lists, for each kind of scan, every policy rule that applies and the scanner that runs it
+(44 checks for an APK, 40 for a website, and for source code the rules for the languages and dependency files
+uploaded, up to 70).
+After a scan, `coverage()` marks each check **found**, **passed**, **not_checked** (its scanner failed; the reason
+is shown) or **not_applicable** (for example HTTPS checks on a site running on your own computer), and summarises
+the result per **OWASP Top 10:2025** category and, for apps, per **OWASP Mobile Top 10:2024** category. The result
+is stored as `coverage` in every report (and `checks` in the source preview), is shown free, and is printed in the
+text report. A06 Insecure Design and A09 Logging and Alerting are marked as only partly checkable automatically.
+
+Each rule's Top 10 categories live next to it in `scanner/policy.py` (`CATEGORIES`); two pure code-quality rules
+have none. Tests check that every rule is run by some scan, every Semgrep rule has a policy entry, and every rule
+fires on its annotated examples (`tests/rules/web.js`, `android.java`, `android-kotlin.kt`).
+
+Checks added with policy 1.4.0: websites: CORS that lets any site read responses (with or without cookies), a
+Content-Security-Policy that still allows inline scripts, missing Referrer-Policy and Permissions-Policy, files
+loaded over http:// on an https page, CDN libraries without an integrity hash, certificates that expire within 21
+days, downloadable backups and databases, directory listings and `.DS_Store`, `.env.local` / `.env.production` and
+similar, `Math.random()` used for tokens, open redirects, and AI SDKs set to run in the browser
+(`dangerouslyAllowBrowser`). Apps: `java.util.Random` / `Math.random()` / Kotlin `Random` used for tokens, mutable
+PendingIntents, https links that open the app without App Links verification, and a minimum Android version below 7.
+
+## Server code, browser-side authorization and privacy
+
+`rules/server.yml` runs on uploaded projects only (not on the scripts a website sends to browsers): for Node
+(Express, Next.js API routes) SQL built from request values, shell commands built from variables, fetching
+addresses from the request (SSRF), CORS that accepts every origin with cookies, JWTs decoded instead of verified or
+accepted with `none` or without expiry, and stack traces sent to callers; for Python (`.py`, virtual environments
+skipped) SQL built with f-strings, `%` or `+`, `shell=True` / `os.system`, debug mode, `pickle` / `yaml.load`, and
+`requests(..., verify=False)`. Annotated examples: `tests/rules/server.js` and `server.py`.
+
+`web-client-side-authorization` (in `rules/web.yml`, so websites are checked too) flags admin or paid features that
+are unlocked by a value read from localStorage; it maps to A06 Insecure Design. Websites are also checked for
+tracking scripts (Google Analytics, Meta Pixel, Hotjar, Clarity and others) on a page with no cookie consent tool or
+Google Consent Mode, a privacy (GDPR) issue without an OWASP category.
+
+## iPhone apps and Flutter
+
+`scanner/ios.py` reads an `.ipa` (upload it on the app tab; the engine switch does not apply): it unpacks
+`Payload/<App>.app` safely, converts `Info.plist` (binary or XML) to XML evidence and checks App Transport Security
+(`NSAllowsArbitraryLoads` → `ios-ats-disabled`, per-domain `NSExceptionAllowsInsecureHTTPLoads` →
+`ios-ats-exception`), reads the entitlements inside `embedded.mobileprovision` (`get-task-allow` → `ios-debuggable`),
+lists the permissions the app asks for (`NS...UsageDescription`), and secret-scans the text inside the app: strings of
+the main program plus the bundle's plists, JSON and other text files. Servers found there fill "Who it talks to". If
+the program is FairPlay-encrypted (an App Store download; detected from the Mach-O `LC_ENCRYPTION_INFO` command) the
+report says so and asks for the Xcode export. Swift and Objective-C code is not decompiled; the certificate lists
+4 checks and says what is not covered.
+
+Flutter apps compile their Dart code into `lib/<abi>/libapp.so`; the APK scan extracts that file's strings and
+secret-scans them, and the report notes that the code rules cover only the Android part of the app.
+
+## Supply chain (OWASP Top 10:2025 A03)
+
+`scanner/supply_chain.py` checks the libraries an app is built from, in all three kinds of scan:
+
+| Scan | Where the exact versions come from |
+|---|---|
+| Source upload | `package-lock.json` / `npm-shrinkwrap.json` (v1-v3), `yarn.lock` (v1 and Berry), `pnpm-lock.yaml`, exact pins in `package.json`; `requirements*.txt` (`==`), `poetry.lock`, `uv.lock`; `build.gradle(.kts)` and `libs.versions.toml` (literal versions) |
+| APK | the `META-INF/<group>_<artifact>.version` files Gradle puts into the APK (AndroidX and others) |
+| Website | version banners of common libraries in the captured scripts (jQuery, jQuery UI, Bootstrap, AngularJS, Vue, Moment, Axios, DOMPurify, Handlebars, Underscore, Lodash) |
+
+- **Known vulnerabilities:** every exact version goes to OSV.dev (`/v1/querybatch`, then `/v1/vulns/{id}` for the
+  details). Entries for the same flaw (GHSA, PYSEC, CVE) count once. The rule comes from the advisory's published
+  rating through a fixed table: critical or high → `vulnerable-dependency-critical`, moderate or unrated →
+  `vulnerable-dependency`, low → `vulnerable-dependency-low`. The finding names the advisories, the lowest version
+  that fixes all of them and the upgrade command. Ranges without a lockfile are not guessed at; the missing lockfile
+  is reported instead.
+- **Invented and brand-new packages** (direct npm and PyPI dependencies only): deps.dev, confirmed with the npm or
+  PyPI registry before a package is called missing. Workspace packages, `file:`/`git:`/`link:` dependencies, scopes
+  with their own registry in `.npmrc`, and requirements files with a private `--index-url` are skipped. A package
+  first published less than 30 days ago is flagged.
+- **Offline checks:** unpinned versions (`*`, `latest`, `>=` without an upper bound, a requirement with no version)
+  and a `package.json` with dependencies but no lockfile.
+- **Licences:** a direct dependency whose every licence option is GPL, AGPL or SSPL (LGPL is not flagged). Not a
+  security rule, so it has no OWASP category.
+
+The fixer treats library problems as manual actions with the exact command (`npm install lodash@4.17.21`), because
+the package manager must update the lockfile and its checksums; only an unpinned version is fixed by an edit, and
+the re-check of an edited `package.json` or requirements file uses these same offline checks.
+
+Results depend on the databases on the day of the scan (new advisories appear daily), so a later re-scan of the same
+project can find more. If OSV.dev or deps.dev cannot be reached, those checks are shown as "could not run" with the
+reason, never as passed. `SUPPLY_CHAIN_CHECKS=off` switches the online checks off (for computers without internet);
+the offline checks still run. Measured: a project's check takes about 5 s; F-Droid's 89 AndroidX versions have no
+known vulnerabilities.
+
+## Attack paths
+
+`scanner/chains.py` holds 10 chain rules. Each is a list of groups of policy rules; a chain matches when every group
+has at least one issue, and the report's `attack_paths` lists it with its severity, risk, fix order and the issue ids
+it is based on (`C1`, `C2`, … ). Chains are computed from the issues, so they do not change counts, severities or the
+result fingerprint. They are part of the text and JSON reports; the report page shows a one-page summary for people
+who don't write code, so it leaves them (and the "What we checked" list) out.
+
 ## Repeatable results
 
 Which issues are reported, their severity and their order come only from the scanners and the severity
 policy in `scanner/policy.py` (each rule mapped to OWASP MASVS v2 and a CWE id). The AI only writes the
-wording, adds a "probably a false alarm" note (shown, never removes or re-rates an issue), and lists
-extra **AI suggestions** that are kept separate and not counted.
+wording and adds a "probably a false alarm" note (shown, never removes or re-rates an issue). It does not add
+issues of its own: everything in the report was found by a scanner rule.
 
 So the same APK always gives the same counts and the same `result_fingerprint`, with or without AI.
 Every report records the engine, policy, rules and tool versions, since changing those can change results.
@@ -118,14 +213,14 @@ With `PAYWALL=off` it returns the full `{"report": {...}, "report_text": "..."}`
 The scan runs once and its findings are stored (`data/`, deleted after `REPORT_TTL_HOURS`, default 24, by a
 clean-up that runs when the server starts and then every hour; it also removes expired sessions and codes).
 The free result shows the counts, the fingerprint and each issue's title. Paying unlocks where each
-issue is, the AI explanations, the fixes and the AI suggestions. The AI runs only after payment, on the
+issue is, the AI explanations and the fixes. The AI runs only after payment, on the
 stored findings, so the paid report always has **the same issues and the same fingerprint** as the free one.
 
 | Plan | Price | Status |
 |---|---|---|
-| Bug report | $9 | available (app and website scans) |
-| Bug fixing | $50 | available (source-code upload on **Fix my code**) |
-| Code improvement | $150 | available (source-code upload on **Fix my code**) |
+| Quick-Scan & Report | $29 | available (app and website scans) |
+| Secure & Auto-Fix | $99 | available (source-code upload on **Fix my code**) |
+| Deep Architecture Audit | $199 (website project) / $249 (Android project) | available (source-code upload on **Fix my code**) |
 
 ```
 POST /checkout  report_id, plan=report   -> {"checkout_url": "/pay/ord_..."}
@@ -201,7 +296,7 @@ scan is given back. The server also remembers each account's running scan (`GET 
 page shows its progress and opens the report when it finishes, and a second scan request follows the first
 instead of failing. A paid fixing run cannot be cancelled from the page.
 
-## Bug fixing ($50): fixes proven by a re-scan
+## Secure & Auto-Fix ($99): fixes proven by a re-scan
 
 The customer uploads their Android or web project as a .zip on the **Fix my code** tab (`POST /scan-source`).
 The free preview scans the source with the same rules as the app scan and shows what would be fixed.
@@ -217,7 +312,7 @@ find-and-replace edits, and an edit is **kept only if**:
 
 Otherwise the AI gets one more try with the scanner's feedback, then the issue is marked "needs a manual
 fix" with how-to-fix guidance. Leaked keys are never "fixed" in code (they have already shipped and must be
-revoked); smells are left for the Code improvement tier. The page polls `GET /reports/{id}` for progress.
+revoked); smells are left for the Deep Architecture Audit. The page polls `GET /reports/{id}` for progress.
 
 Delivered: `GET /reports/{id}/download/patch` (`git apply fixes.patch`, checked with `git apply --check`
 against the upload) and `/download/zip` (the fixed project), plus a before/after scan with fingerprints.
@@ -238,16 +333,18 @@ upload just the app module (`app/`) instead of the whole repository.
 checked with `rules/web.yml` plus the secret scan (Supabase anon keys are public by design and not flagged;
 service_role keys are). Build output and caches (`.next`, `dist`, `out`, `node_modules`, …), minified files,
 `.d.ts` files and files over 1 MB are skipped. Fixes must not remove or rename anything a file exports.
-Web demo: upload `samples/web-demo-src.zip` (7 of 7 fixable issues fixed and proven in ~80 s).
+Web demo: upload `samples/web-demo-src.zip`. Measured with policy 1.4.0: 9 of 9 fixable issues fixed and proven
+in about 115 s (Warnings 9 → 0, no new problems), including the SQL built from the request in `api/tasks.js`; the 4
+leaked keys and 3 library problems are manual actions.
 
 Demo project with planted problems: `cd samples && zip -r taskpal-src.zip android-demo-src`, then upload
 `taskpal-src.zip`. Measured: 11 of 11 Critical/Warning issues fixed and proven (Critical 6 → 1, the leaked
 key; Warnings 8 → 0) in about 2.5 minutes with z-ai/glm-5.2. AI output varies between runs; the checks
 above decide what is kept, so a run can also end with an issue marked "needs a manual fix".
 
-## Code improvement ($150)
+## Deep Architecture Audit ($199 / $249)
 
-Everything in Bug fixing, plus:
+Everything in Secure & Auto-Fix, plus:
 - **Smells fixed** with the same proof (silently ignored errors, `printStackTrace`, `System.exit`, caught
   `NullPointerException`, shared storage, `allowBackup`, …).
 - **Structure review**: every Java method is measured (`scanner/structure.py`, Semgrep locates methods) against
@@ -262,8 +359,13 @@ Measured on the demo project: 20 problems found; 17 of 17 fixed and proven (Crit
 Warnings 8 → 0, Smells 6 → 0), 2 structure plans, about 2.5 minutes. The PR commands apply cleanly on a fresh
 git copy, and its re-scan matches the "after" fingerprint.
 
-Creating the pull request on GitHub automatically needs a GitHub App connection (not built yet); the customer
-runs the shown git commands instead.
+**Open it on GitHub** (both fixing tiers): the customer enters `owner/repo`, optionally the branch and the folder
+the project is in, and a fine-grained token for that one repository (Contents and Pull requests: read and write).
+`scanner/github_pr.py` compares each changed file's git blob hash with the repository first and writes nothing if
+any differs from the upload (newer work is never overwritten). It then makes one commit on a new branch
+`vibeguard/fixes-<report>` (Git Data API: tree on the base tree, commit, ref) and opens a pull request, as a draft
+where GitHub allows it, with the PR description. The token is used for that request only: it is not stored, logged
+or echoed in errors. The PR link is saved with the report.
 
 ## Sign-in (accounts)
 
@@ -273,7 +375,7 @@ Reports and orders are visible only to the account that ran the scan.
 
 | `AUTH_MODE` | How people sign in |
 |---|---|
-| `supabase` (default when `SUPABASE_URL` is set) | **Continue with Google** or an emailed sign-in link, through Supabase Auth |
+| `supabase` (default when `SUPABASE_URL` is set) | **Continue with Google** through Supabase Auth (`SUPABASE_PROVIDERS=google,email` adds Supabase email links); sessions made another way are refused |
 | `local` (default otherwise) | 6-digit code by email. Without `SMTP_HOST` the code is shown on the page in a "demo inbox" (works offline) |
 
 In supabase mode the page signs in with supabase-js (pinned 2.45.4 with an integrity hash), then sends
@@ -315,7 +417,7 @@ REA: `APK_ENGINE` (`auto`), `REA_WORKERS` (3 – each is a JVM with a ~2 GB heap
 
 | | jadx engine | REA engine |
 |---|---|---|
-| F-Droid APK: issues found | 1 critical · 4 warnings · 7 smells | **identical** (same 56 raw findings, rules, counts) |
+| F-Droid APK: issues found (policy 1.3.1) | 1 critical · 4 warnings · 7 smells | **identical** (same 56 raw findings, rules, counts) |
 | Decompile step | ~17 s (whole app) | ~13 min (845 app classes, ~6,200 method requests; libraries not decompiled) |
 | Coverage of app code | whole classes | 4,777 methods as Java, 1,385 as smali (mostly constructors / static initializers), 49 failed |
 | Evidence | – | REA evidence IDs + engine digests in `scan.reverse_engineering` |

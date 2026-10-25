@@ -258,3 +258,44 @@ rules:
     message: The app force-quits itself with System.exit(), which Android apps should not do.
     metadata: {category: smell}
     pattern: System.exit(...)
+
+  - id: insecure-random
+    languages: [java]
+    severity: WARNING
+    message: A predictable random generator (java.util.Random / Math.random) makes a token, password or code.
+    metadata: {category: security, cwe: "CWE-338"}
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $NAME = <... new Random(...).$M(...) ...>;
+              - pattern: $NAME = <... (Random $R).$M(...) ...>;
+              - pattern: $NAME = <... Math.random() ...>;
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: (?i).*(token|secret|passw|nonce|otp|salt|session|api_?key|reset|verif|invite).*
+      - patterns:
+          - pattern-inside: |
+              $RET $FN(...) { ... }
+          - pattern-either:
+              - pattern: new Random(...).$M(...)
+              - pattern: (Random $R).$M(...)
+              - pattern: Math.random()
+          - metavariable-regex:
+              metavariable: $FN
+              regex: (?i).*(token|secret|passw|nonce|otp|salt|session|api_?key|reset|verif|invite).*
+
+  - id: pending-intent-mutable
+    languages: [java]
+    severity: INFO
+    message: A mutable PendingIntent can be changed by the app that receives it.
+    metadata: {category: security, cwe: "CWE-927"}
+    patterns:
+      - pattern-either:
+          - pattern: PendingIntent.$M($C, $REQ, $INTENT, $FLAGS, ...)
+          - pattern: android.app.PendingIntent.$M($C, $REQ, $INTENT, $FLAGS, ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(getActivity|getActivities|getBroadcast|getService|getForegroundService)$
+      - metavariable-regex:
+          metavariable: $FLAGS
+          regex: (?s)(.*\bFLAG_MUTABLE\b.*|^(33554432|167772160|301989888|570425344|1107296256)$)

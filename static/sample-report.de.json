@@ -134,9 +134,9 @@
     "counts": {
       "critical": 1,
       "warning": 4,
-      "smell": 7
+      "smell": 9
     },
-    "result_fingerprint": "8528083a414fad21",
+    "result_fingerprint": "0d450db09181b472",
     "issues": {
       "critical": [
         {
@@ -151,7 +151,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CODE",
             "control_area": "Code quality and safe input handling",
-            "cwe": "CWE-22"
+            "cwe": "CWE-22",
+            "owasp_top10": "A01:2025 Broken Access Control",
+            "owasp_mobile": "M4:2024 Insufficient Input/Output Validation"
           },
           "found_by": "semgrep (zip-path-traversal)",
           "explained_by": "ai",
@@ -172,7 +174,8 @@
           "finding_ids": [
             "F1"
           ],
-          "id": "I1"
+          "id": "I1",
+          "policy_rule": "zip-path-traversal"
         }
       ],
       "warning": [
@@ -188,7 +191,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-NETWORK",
             "control_area": "Safe network connections",
-            "cwe": "CWE-319"
+            "cwe": "CWE-319",
+            "owasp_top10": "A04:2025 Cryptographic Failures",
+            "owasp_mobile": "M5:2024 Insecure Communication"
           },
           "found_by": "manifest (nsc-cleartext)",
           "explained_by": "ai",
@@ -209,7 +214,8 @@
           "finding_ids": [
             "F3"
           ],
-          "id": "I2"
+          "id": "I2",
+          "policy_rule": "nsc-cleartext"
         },
         {
           "severity": "warning",
@@ -223,7 +229,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-PLATFORM",
             "control_area": "Safe use of Android features",
-            "cwe": "CWE-1104"
+            "cwe": "CWE-1104",
+            "owasp_top10": "A02:2025 Security Misconfiguration",
+            "owasp_mobile": "M8:2024 Security Misconfiguration"
           },
           "found_by": "manifest (old-target-sdk)",
           "explained_by": "ai",
@@ -244,7 +252,8 @@
           "finding_ids": [
             "F2"
           ],
-          "id": "I3"
+          "id": "I3",
+          "policy_rule": "old-target-sdk"
         },
         {
           "severity": "warning",
@@ -258,7 +267,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CODE",
             "control_area": "Code quality and safe input handling",
-            "cwe": "CWE-78"
+            "cwe": "CWE-78",
+            "owasp_top10": "A05:2025 Injection",
+            "owasp_mobile": "M4:2024 Insufficient Input/Output Validation"
           },
           "found_by": "semgrep (runtime-exec)",
           "explained_by": "ai",
@@ -279,7 +290,8 @@
           "finding_ids": [
             "F4"
           ],
-          "id": "I4"
+          "id": "I4",
+          "policy_rule": "runtime-exec"
         },
         {
           "severity": "warning",
@@ -293,7 +305,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CRYPTO",
             "control_area": "Encryption and keys",
-            "cwe": "CWE-328"
+            "cwe": "CWE-328",
+            "owasp_top10": "A04:2025 Cryptographic Failures",
+            "owasp_mobile": "M10:2024 Insufficient Cryptography"
           },
           "found_by": "semgrep (weak-hash)",
           "explained_by": "ai",
@@ -314,7 +328,8 @@
           "finding_ids": [
             "F5"
           ],
-          "id": "I5"
+          "id": "I5",
+          "policy_rule": "weak-hash"
         }
       ],
       "smell": [
@@ -330,7 +345,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-STORAGE",
             "control_area": "Storing data safely on the phone",
-            "cwe": "CWE-922"
+            "cwe": "CWE-922",
+            "owasp_top10": "A01:2025 Broken Access Control",
+            "owasp_mobile": "M9:2024 Insecure Data Storage"
           },
           "found_by": "semgrep (external-storage)",
           "explained_by": "ai",
@@ -372,7 +389,49 @@
             "F8",
             "F9"
           ],
-          "id": "I6"
+          "id": "I6",
+          "policy_rule": "external-storage"
+        },
+        {
+          "severity": "smell",
+          "rule_id": "deep-link-not-verified",
+          "policy_rule": "deep-link-not-verified",
+          "title": "Web links that open the app can be claimed by other apps",
+          "explanation": "The app opens https:// links without Android App Links verification, so another app can register the same links and receive them instead, including password-reset or login links.",
+          "fix": "Add `android:autoVerify=\"true\"` to the intent filter and publish an `assetlinks.json` file on your domain.",
+          "kind": "security",
+          "kind_label": "Security",
+          "standard": {
+            "framework": "OWASP MASVS v2",
+            "control": "MASVS-PLATFORM",
+            "control_area": "Safe use of Android features",
+            "cwe": "CWE-939",
+            "owasp_top10": "A01:2025 Broken Access Control",
+            "owasp_mobile": "M3:2024 Insecure Authentication/Authorization"
+          },
+          "found_by": "manifest (deep-link-not-verified)",
+          "explained_by": "policy",
+          "ai_review": null,
+          "occurrences": 2,
+          "locations": [
+            {
+              "file": "resources/AndroidManifest.xml",
+              "line": 234,
+              "in": null
+            },
+            {
+              "file": "resources/AndroidManifest.xml",
+              "line": 346,
+              "in": null
+            }
+          ],
+          "more_locations": [],
+          "more_locations_count": 0,
+          "finding_ids": [
+            "F10",
+            "F11"
+          ],
+          "id": "I7"
         },
         {
           "severity": "smell",
@@ -386,7 +445,9 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-STORAGE",
             "control_area": "Storing data safely on the phone",
-            "cwe": "CWE-530"
+            "cwe": "CWE-530",
+            "owasp_top10": "A02:2025 Security Misconfiguration",
+            "owasp_mobile": "M9:2024 Insecure Data Storage"
           },
           "found_by": "manifest (allow-backup)",
           "explained_by": "ai",
@@ -407,7 +468,43 @@
           "finding_ids": [
             "F10"
           ],
-          "id": "I7"
+          "id": "I8",
+          "policy_rule": "allow-backup"
+        },
+        {
+          "severity": "smell",
+          "rule_id": "old-min-sdk",
+          "policy_rule": "old-min-sdk",
+          "title": "The app still runs on very old Android versions",
+          "explanation": "On Android 6 and older the app trusts certificates the user installs by default, and these phones no longer get security updates.",
+          "fix": "Raise `minSdkVersion` to 24 (Android 7) or later, or add a network security config that trusts only system certificates.",
+          "kind": "security",
+          "kind_label": "Security",
+          "standard": {
+            "framework": "OWASP MASVS v2",
+            "control": "MASVS-PLATFORM",
+            "control_area": "Safe use of Android features",
+            "cwe": "CWE-1104",
+            "owasp_top10": "A02:2025 Security Misconfiguration",
+            "owasp_mobile": "M8:2024 Security Misconfiguration"
+          },
+          "found_by": "manifest (old-min-sdk)",
+          "explained_by": "policy",
+          "ai_review": null,
+          "occurrences": 1,
+          "locations": [
+            {
+              "file": "resources/AndroidManifest.xml",
+              "line": 12,
+              "in": null
+            }
+          ],
+          "more_locations": [],
+          "more_locations_count": 0,
+          "finding_ids": [
+            "F12"
+          ],
+          "id": "I9"
         },
         {
           "severity": "smell",
@@ -421,7 +518,8 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CODE",
             "control_area": "Code quality and safe input handling",
-            "cwe": "CWE-395"
+            "cwe": "CWE-395",
+            "owasp_top10": "A10:2025 Mishandling of Exceptional Conditions"
           },
           "found_by": "semgrep (catch-null-pointer)",
           "explained_by": "ai",
@@ -454,7 +552,8 @@
             "F12",
             "F13"
           ],
-          "id": "I8"
+          "id": "I10",
+          "policy_rule": "catch-null-pointer"
         },
         {
           "severity": "smell",
@@ -489,7 +588,8 @@
           "finding_ids": [
             "F14"
           ],
-          "id": "I9"
+          "id": "I11",
+          "policy_rule": "handler-without-looper"
         },
         {
           "severity": "smell",
@@ -503,7 +603,8 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CODE",
             "control_area": "Code quality and safe input handling",
-            "cwe": "CWE-390"
+            "cwe": "CWE-390",
+            "owasp_top10": "A10:2025 Mishandling of Exceptional Conditions"
           },
           "found_by": "semgrep (empty-catch-block)",
           "explained_by": "ai",
@@ -541,7 +642,8 @@
             "F15",
             "F16"
           ],
-          "id": "I10"
+          "id": "I12",
+          "policy_rule": "empty-catch-block"
         },
         {
           "severity": "smell",
@@ -555,7 +657,8 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CODE",
             "control_area": "Code quality and safe input handling",
-            "cwe": "CWE-209"
+            "cwe": "CWE-209",
+            "owasp_top10": "A10:2025 Mishandling of Exceptional Conditions"
           },
           "found_by": "semgrep (print-stack-trace)",
           "explained_by": "ai",
@@ -593,7 +696,8 @@
             "F17",
             "F18"
           ],
-          "id": "I11"
+          "id": "I13",
+          "policy_rule": "print-stack-trace"
         },
         {
           "severity": "smell",
@@ -607,7 +711,8 @@
             "framework": "OWASP MASVS v2",
             "control": "MASVS-CODE",
             "control_area": "Code quality and safe input handling",
-            "cwe": "CWE-382"
+            "cwe": "CWE-382",
+            "owasp_top10": "A10:2025 Mishandling of Exceptional Conditions"
           },
           "found_by": "semgrep (system-exit)",
           "explained_by": "ai",
@@ -628,49 +733,13 @@
           "finding_ids": [
             "F19"
           ],
-          "id": "I12"
+          "id": "I14",
+          "policy_rule": "system-exit"
         }
       ]
     },
-    "ai_suggestions": [
-      {
-        "suggested_severity": "warning",
-        "title": "Fehlendes return nach leerer ZIP-Prüfung",
-        "explanation": "Wenn die ZIP-Datei leer ist, wird zwar eine Fehlermeldung gesendet, aber der Code läuft weiter und versucht, das erste Element aus einer leeren ZIP-Datei zu holen. Das führt zu einem Absturz statt einer sauberen Fehlermeldung.",
-        "fix": "Füge ein `return;` nach `sendBroadcastInstall(...)` in Zeile 70 hinzu, damit die Methode bei einer leeren ZIP-Datei abbricht.",
-        "confidence": "high",
-        "kind_label": "Logic bug",
-        "found_by": "AI code review (not verified)",
-        "locations": [
-          {
-            "file": "sources/org/fdroid/fdroid/installer/ObfInstallerService.java",
-            "line": 73,
-            "in": "ObfInstallerService.onHandleIntent"
-          }
-        ],
-        "id": "S1"
-      },
-      {
-        "suggested_severity": "warning",
-        "title": "Stream-Lesen außerhalb des try-Blocks",
-        "explanation": "In der Methode `consumeStream` ist der try-Block leer, und der eigentliche `inputStream.read()` Aufruf steht in der while-Bedingung außerhalb des try-Blocks. Wenn read() einen Fehler wirft, wird er nicht abgefangen.",
-        "fix": "Verschiebe den `inputStream.read()` Aufruf in den try-Block, z.B. `int n = inputStream.read(new byte[256]); if (n == -1) return;`",
-        "confidence": "medium",
-        "kind_label": "Logic bug",
-        "found_by": "AI code review (not verified)",
-        "locations": [
-          {
-            "file": "sources/org/fdroid/fdroid/Utils.java",
-            "line": 245,
-            "in": "Utils.closeQuietly"
-          }
-        ],
-        "id": "S2"
-      }
-    ],
     "ai_review": {
-      "likely_false_alarms": 3,
-      "suggestions": 2
+      "likely_false_alarms": 3
     },
     "scan": {
       "apk_name": "fdroid.apk",
@@ -684,7 +753,7 @@
         "ai": 39.7
       },
       "engine_version": "0.4.0",
-      "rules_sha256": "5c19ee2af00f308b",
+      "rules_sha256": "3552b68235ec642a",
       "tool_versions": {
         "jadx": "1.5.6",
         "semgrep": "1.182.0",
@@ -696,7 +765,7 @@
         "engine": "jadx"
       },
       "seconds_total": 80.8,
-      "policy_version": "1.3.1",
+      "policy_version": "1.4.0",
       "ai": {
         "provider": "openrouter",
         "model": "z-ai/glm-5.2",
@@ -707,8 +776,8 @@
         "finish_reason": "stop"
       },
       "raw_findings": {
-        "total": 56,
-        "security": 12,
+        "total": 59,
+        "security": 15,
         "bug": 4,
         "smell": 40
       },
@@ -740,7 +809,614 @@
       "total_code_files": 10144
     },
     "warnings": [],
-    "disclaimer": "This is an automated scan of the app's decompiled code. Issues and their severity come from fixed scanner rules, so the same app always gets the same result; the plain-English wording and the 'AI suggestions' section are written by an AI and can be wrong. The scan can miss problems and can raise false alarms, so treat it as a starting point for review, not a guarantee that the app is safe."
+    "disclaimer": "This is an automated scan of the app's decompiled code. Issues and their severity come from fixed scanner rules, so the same app always gets the same result; the AI writes the plain-English wording. It covers the checks listed under 'What we checked' and does not replace a full manual security audit.",
+    "coverage": {
+      "checks_run": 44,
+      "counts": {
+        "found": 14,
+        "passed": 30,
+        "not_checked": 0,
+        "not_applicable": 0
+      },
+      "checks": [
+        {
+          "rule_id": "trust-all-certificates",
+          "title": "The app accepts fake security certificates",
+          "severity": "critical",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "hostname-verifier-allow-all",
+          "title": "The app doesn't check which server it is talking to",
+          "severity": "critical",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "webview-ignores-ssl-errors",
+          "title": "Built-in web pages ignore security warnings",
+          "severity": "critical",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "weak-tls-version",
+          "title": "The app allows outdated encryption for connections",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "webview-javascript-enabled",
+          "title": "Built-in web pages can run scripts",
+          "severity": "smell",
+          "owasp": "A05",
+          "mobile": "M4",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "webview-javascript-interface",
+          "title": "Web pages can call into the app's own code",
+          "severity": "warning",
+          "owasp": "A05",
+          "mobile": "M4",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "webview-file-access",
+          "title": "Built-in web pages can read files on the phone",
+          "severity": "warning",
+          "owasp": "A01",
+          "mobile": "M8",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "weak-hash",
+          "title": "The app uses an outdated fingerprinting method",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M10",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "weak-cipher",
+          "title": "The app uses weak encryption",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M10",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "hardcoded-crypto-key-or-iv",
+          "title": "An encryption key is written into the app",
+          "severity": "critical",
+          "owasp": "A04",
+          "mobile": "M10",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "world-readable-file",
+          "title": "Other apps can read the app's files",
+          "severity": "critical",
+          "owasp": "A01",
+          "mobile": "M9",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "external-storage",
+          "title": "The app uses shared phone storage",
+          "severity": "smell",
+          "owasp": "A01",
+          "mobile": "M9",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 6
+        },
+        {
+          "rule_id": "sensitive-data-logged",
+          "title": "Private information may be written to the logs",
+          "severity": "warning",
+          "owasp": "A09",
+          "mobile": "M6",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "sql-string-concatenation",
+          "title": "A database query is built from raw text",
+          "severity": "warning",
+          "owasp": "A05",
+          "mobile": "M4",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "zip-path-traversal",
+          "title": "Unpacking a zip file can overwrite the app's own files",
+          "severity": "critical",
+          "owasp": "A01",
+          "mobile": "M4",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "runtime-exec",
+          "title": "The app runs commands on the phone",
+          "severity": "warning",
+          "owasp": "A05",
+          "mobile": "M4",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "dynamic-code-loading",
+          "title": "The app loads extra code while it runs",
+          "severity": "warning",
+          "owasp": "A08",
+          "mobile": "M7",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "string-compared-with-equals-sign",
+          "title": "Text is compared the wrong way",
+          "severity": "warning",
+          "owasp": "",
+          "mobile": "",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "handler-without-looper",
+          "title": "Background work is scheduled in an outdated way",
+          "severity": "smell",
+          "owasp": "",
+          "mobile": "",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "catch-null-pointer",
+          "title": "A crash is hidden instead of fixed",
+          "severity": "smell",
+          "owasp": "A10",
+          "mobile": "",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 3
+        },
+        {
+          "rule_id": "empty-catch-block",
+          "title": "Errors are silently ignored",
+          "severity": "smell",
+          "owasp": "A10",
+          "mobile": "",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 21
+        },
+        {
+          "rule_id": "print-stack-trace",
+          "title": "Error details are printed to the logs",
+          "severity": "smell",
+          "owasp": "A10",
+          "mobile": "",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 18
+        },
+        {
+          "rule_id": "system-exit",
+          "title": "The app shuts itself down abruptly",
+          "severity": "smell",
+          "owasp": "A10",
+          "mobile": "",
+          "engine": "Code rules (Semgrep)",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "insecure-random",
+          "title": "Security codes are made with a predictable random generator",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M10",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "pending-intent-mutable",
+          "title": "Another app could change what a notification or alarm does",
+          "severity": "smell",
+          "owasp": "A01",
+          "mobile": "M8",
+          "engine": "Code rules (Semgrep)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "secret",
+          "title": "A password or API key is written into the app",
+          "severity": "critical",
+          "owasp": "A07",
+          "mobile": "M1",
+          "engine": "Secret scan (Gitleaks)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "debuggable",
+          "title": "The app was released in debug mode",
+          "severity": "critical",
+          "owasp": "A02",
+          "mobile": "M8",
+          "engine": "App settings check",
+          "status": "passed"
+        },
+        {
+          "rule_id": "allow-backup",
+          "title": "App data can be copied off the phone",
+          "severity": "smell",
+          "owasp": "A02",
+          "mobile": "M9",
+          "engine": "App settings check",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "cleartext-traffic",
+          "title": "The app is allowed to send data unencrypted",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "App settings check",
+          "status": "passed"
+        },
+        {
+          "rule_id": "old-target-sdk",
+          "title": "The app is built for an old version of Android",
+          "severity": "warning",
+          "owasp": "A02",
+          "mobile": "M8",
+          "engine": "App settings check",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "old-min-sdk",
+          "title": "The app still runs on very old Android versions",
+          "severity": "smell",
+          "owasp": "A02",
+          "mobile": "M8",
+          "engine": "App settings check",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "nsc-cleartext",
+          "title": "Unencrypted connections are allowed for some servers",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "App settings check",
+          "status": "found",
+          "places": 1
+        },
+        {
+          "rule_id": "nsc-user-certs",
+          "title": "The app trusts certificates the user installs",
+          "severity": "warning",
+          "owasp": "A04",
+          "mobile": "M5",
+          "engine": "App settings check",
+          "status": "passed"
+        },
+        {
+          "rule_id": "exported-service",
+          "title": "Other apps can start one of the app's background services",
+          "severity": "warning",
+          "owasp": "A01",
+          "mobile": "M8",
+          "engine": "App settings check",
+          "status": "passed"
+        },
+        {
+          "rule_id": "exported-receiver",
+          "title": "Other apps can send messages to this app",
+          "severity": "warning",
+          "owasp": "A01",
+          "mobile": "M8",
+          "engine": "App settings check",
+          "status": "passed"
+        },
+        {
+          "rule_id": "exported-provider",
+          "title": "Other apps can read the app's shared data",
+          "severity": "warning",
+          "owasp": "A01",
+          "mobile": "M8",
+          "engine": "App settings check",
+          "status": "passed"
+        },
+        {
+          "rule_id": "deep-link-not-verified",
+          "title": "Web links that open the app can be claimed by other apps",
+          "severity": "smell",
+          "owasp": "A01",
+          "mobile": "M3",
+          "engine": "App settings check",
+          "status": "found",
+          "places": 2
+        },
+        {
+          "rule_id": "apk-signature-invalid",
+          "title": "The app's signature is missing or broken",
+          "severity": "critical",
+          "owasp": "A08",
+          "mobile": "M7",
+          "engine": "Signature check (apksig)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "apk-signature-v1-only",
+          "title": "The app uses only the old signing method",
+          "severity": "warning",
+          "owasp": "A08",
+          "mobile": "M7",
+          "engine": "Signature check (apksig)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "apk-debug-certificate",
+          "title": "The app is signed with a developer test key",
+          "severity": "warning",
+          "owasp": "A08",
+          "mobile": "M7",
+          "engine": "Signature check (apksig)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "apk-weak-signing-key",
+          "title": "The app's signing key is too weak",
+          "severity": "warning",
+          "owasp": "A08",
+          "mobile": "M7",
+          "engine": "Signature check (apksig)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "vulnerable-dependency-critical",
+          "title": "A library you use has a serious known security hole",
+          "severity": "critical",
+          "owasp": "A03",
+          "mobile": "M2",
+          "engine": "Known-vulnerability check (OSV.dev)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "vulnerable-dependency",
+          "title": "A library you use has a known security hole",
+          "severity": "warning",
+          "owasp": "A03",
+          "mobile": "M2",
+          "engine": "Known-vulnerability check (OSV.dev)",
+          "status": "passed"
+        },
+        {
+          "rule_id": "vulnerable-dependency-low",
+          "title": "A library you use has a minor known security issue",
+          "severity": "smell",
+          "owasp": "A03",
+          "mobile": "M2",
+          "engine": "Known-vulnerability check (OSV.dev)",
+          "status": "passed"
+        }
+      ],
+      "owasp_top10": [
+        {
+          "id": "A01",
+          "name": "Broken Access Control",
+          "label": "A01:2025 Broken Access Control",
+          "status": "issues",
+          "checks": 9,
+          "issues": 3
+        },
+        {
+          "id": "A02",
+          "name": "Security Misconfiguration",
+          "label": "A02:2025 Security Misconfiguration",
+          "status": "issues",
+          "checks": 4,
+          "issues": 3
+        },
+        {
+          "id": "A03",
+          "name": "Software Supply Chain Failures",
+          "label": "A03:2025 Software Supply Chain Failures",
+          "status": "passed",
+          "checks": 3,
+          "issues": 0
+        },
+        {
+          "id": "A04",
+          "name": "Cryptographic Failures",
+          "label": "A04:2025 Cryptographic Failures",
+          "status": "issues",
+          "checks": 11,
+          "issues": 2
+        },
+        {
+          "id": "A05",
+          "name": "Injection",
+          "label": "A05:2025 Injection",
+          "status": "issues",
+          "checks": 4,
+          "issues": 1
+        },
+        {
+          "id": "A06",
+          "name": "Insecure Design",
+          "label": "A06:2025 Insecure Design",
+          "status": "not_covered",
+          "checks": 0,
+          "issues": 0,
+          "note": "Insecure design (missing business rules, abuse cases, limits) needs a person who knows what the app should do. VibeGuard flags the signs it can see in code, not the design itself."
+        },
+        {
+          "id": "A07",
+          "name": "Authentication Failures",
+          "label": "A07:2025 Authentication Failures",
+          "status": "passed",
+          "checks": 1,
+          "issues": 0
+        },
+        {
+          "id": "A08",
+          "name": "Software or Data Integrity Failures",
+          "label": "A08:2025 Software or Data Integrity Failures",
+          "status": "passed",
+          "checks": 5,
+          "issues": 0
+        },
+        {
+          "id": "A09",
+          "name": "Security Logging and Alerting Failures",
+          "label": "A09:2025 Security Logging and Alerting Failures",
+          "status": "partial",
+          "checks": 1,
+          "issues": 0,
+          "note": "Whether attacks are logged and someone is alerted happens on your servers, which a scan of the app or website cannot see. VibeGuard checks that secrets are not written to logs."
+        },
+        {
+          "id": "A10",
+          "name": "Mishandling of Exceptional Conditions",
+          "label": "A10:2025 Mishandling of Exceptional Conditions",
+          "status": "issues",
+          "checks": 4,
+          "issues": 4
+        }
+      ],
+      "owasp_mobile": [
+        {
+          "id": "M1",
+          "name": "Improper Credential Usage",
+          "label": "M1:2024 Improper Credential Usage",
+          "status": "passed",
+          "checks": 1,
+          "issues": 0
+        },
+        {
+          "id": "M2",
+          "name": "Inadequate Supply Chain Security",
+          "label": "M2:2024 Inadequate Supply Chain Security",
+          "status": "passed",
+          "checks": 3,
+          "issues": 0
+        },
+        {
+          "id": "M3",
+          "name": "Insecure Authentication/Authorization",
+          "label": "M3:2024 Insecure Authentication/Authorization",
+          "status": "issues",
+          "checks": 1,
+          "issues": 1
+        },
+        {
+          "id": "M4",
+          "name": "Insufficient Input/Output Validation",
+          "label": "M4:2024 Insufficient Input/Output Validation",
+          "status": "issues",
+          "checks": 5,
+          "issues": 2
+        },
+        {
+          "id": "M5",
+          "name": "Insecure Communication",
+          "label": "M5:2024 Insecure Communication",
+          "status": "issues",
+          "checks": 7,
+          "issues": 1
+        },
+        {
+          "id": "M6",
+          "name": "Inadequate Privacy Controls",
+          "label": "M6:2024 Inadequate Privacy Controls",
+          "status": "passed",
+          "checks": 1,
+          "issues": 0
+        },
+        {
+          "id": "M7",
+          "name": "Insufficient Binary Protections",
+          "label": "M7:2024 Insufficient Binary Protections",
+          "status": "passed",
+          "checks": 5,
+          "issues": 0
+        },
+        {
+          "id": "M8",
+          "name": "Security Misconfiguration",
+          "label": "M8:2024 Security Misconfiguration",
+          "status": "issues",
+          "checks": 8,
+          "issues": 2
+        },
+        {
+          "id": "M9",
+          "name": "Insecure Data Storage",
+          "label": "M9:2024 Insecure Data Storage",
+          "status": "issues",
+          "checks": 3,
+          "issues": 2
+        },
+        {
+          "id": "M10",
+          "name": "Insufficient Cryptography",
+          "label": "M10:2024 Insufficient Cryptography",
+          "status": "issues",
+          "checks": 4,
+          "issues": 1
+        }
+      ],
+      "limits": [
+        "Server code that was not uploaded, and your database's own access rules, are not part of this scan.",
+        "Business logic (for example whether one user can see another user's orders) needs a person to review.",
+        "A check that passed means the rule found nothing in the code or responses it could see; it is not a promise that the problem can never occur."
+      ]
+    },
+    "attack_paths": [
+      {
+        "chain": "tampered-files",
+        "severity": "critical",
+        "title": "A swapped file could overwrite the app's own files",
+        "risk": "Files can be replaced before the app reads them (connections that can be intercepted, or shared phone storage other apps can write to), and the app unpacks zip files without checking where each file goes, so a swapped download can write over the app's own code and data.",
+        "fix_order": "First check that every zip entry stays inside the target folder, then use https:// and private storage for downloads.",
+        "based_on": [
+          "I1",
+          "I2",
+          "I6"
+        ],
+        "id": "C1"
+      }
+    ]
   },
-  "report_text": "════════════════════════════════════════════════════════════════════════════════════════\n APP SCAN REPORT · org.fdroid.fdroid\n════════════════════════════════════════════════════════════════════════════════════════\nF-Droid ist ein alternativer App-Store für Android, der freie und quelloffene Apps aus\nCommunity-Repositories anbietet.\n\nAt a glance: 1 critical · 4 warnings · 7 smells   (result fingerprint 8528083a414fad21)\n\nWHAT THIS APP DOES\n  Mit F-Droid kannst du freie Android-Apps durchsuchen, herunterladen, installieren und\n  aktualisieren. Die App verbindet sich mit verschiedenen Community-Servern, um App-\n  Kataloge und Installationsdateien zu laden. Sie unterstützt auch das Teilen von Apps\n  mit Geräten in der Nähe über WLAN, Bluetooth, NFC und USB. Zudem kann sie Apps\n  installieren, aktualisieren und deinstallieren sowie Repositorys über QR-Codes\n  hinzufügen.\n\nHOW IT WORKS\n  • Lädt App-Listen und Installationsdateien von verschiedenen F-Droid-Repositorys und\n    Spiegelservern herunter\n  • Verifiziert Downloads kryptografisch und installiert Apps mit Systemberechtigungen\n  • Erkennt Geräte im lokalen Netzwerk über WLAN und Bluetooth für App-Sharing in der\n    Nähe\n  • Nutzt QR-Code-Scanning über die Kamera, um neue Repositorys hinzuzufügen\n  • Unterstützt Tor-Onion-Dienste und IPFS für privaten und dezentralen Zugriff\n\nPERSONAL DATA IT CAN ACCESS\n  • Kamera: zum Scannen von QR-Codes für neue Repositorys\n  • Grobe Standortdaten: zum Entdecken von Geräten in der Nähe\n  • Bluetooth: zum Teilen von Apps mit Geräten in der Nähe\n  • NFC: zum Übertragen von Apps an andere Geräte\n  • USB-Zugriff: zum Verbinden mit externen Speichergeräten\n  • Speicherzugriff: zum Speichern heruntergeladener Apps und Mediendateien\n  • Installierte-Apps-Liste: zum Prüfen auf Updates und installierte Apps\n\nWHO IT TALKS TO\n  • F-Droid-Repositorys und zahlreiche Community-Spiegelserver: lädt App-Kataloge und\n    Installationsdateien herunter\n  • Tor-Onion-Dienste: ermöglicht privaten, verschleierten Zugriff auf Repositorys\n  • IPFS-Gateways: für dezentralen Inhaltabruf\n  • CleanInsights (metrics.cleaninsights.org): sammelt anonyme Nutzungsstatistiken\n  • Spendenplattformen (Liberapay, Flattr, OpenCollective): für Spenden an App-\n    Entwickler\n  • GitHub und GitLab: für Verknüpfungen zu Quellcode-Projekten\n\n────────────────────────────────────────────────────────────────────────────────────────\n🔴 CRITICAL - Fix before you release (1)\n────────────────────────────────────────────────────────────────────────────────────────\n\n1. Unpacking a zip file can overwrite the app's own files\n   Die App entpackt eine ZIP-Datei und verwendet den darin gespeicherten Dateinamen\n   direkt, um eine Datei zu erstellen. Eine specially hergestellte ZIP-Datei mit Namen\n   wie '../../etc/wichtig' könnte Dateien außerhalb des Downloads-Ordners überschreiben.\n   Das könnte dazu führen, dass jemand App-Dateien oder Nutzerdaten ersetzt.\n   How to fix: Prüfe jeden Dateinamen aus der ZIP-Datei, bevor du ihn verwendest: lehne\n   Einträge ab, die '..' oder absolute Pfade enthalten. Nutze z.B. `Path.normalize()`\n   und vergleiche, dass der resultierende Pfad noch im Zielverzeichnis liegt.\n   Where: org/fdroid/fdroid/installer/ObfInstallerService.java:73 (ObfInstallerService.onHandleIntent)\n   Security · MASVS-CODE · CWE-22 · found by semgrep (zip-path-traversal)\n\n────────────────────────────────────────────────────────────────────────────────────────\n🟠 WARNING - Fix soon (4)\n────────────────────────────────────────────────────────────────────────────────────────\n\n2. Unencrypted connections are allowed for some servers\n   Die Netzwerkeinstellungen erlauben generell unverschlüsseltes http:// für alle\n   Verbindungen. Das bedeutet, dass jemand im selben Netzwerk möglicherweise mitgelesene\n   Daten sehen kann. Für bestimmte wichtige Domains ist es gesperrt, aber für alle\n   anderen bleibt es offen.\n   How to fix: Setze `cleartextTrafficPermitted` in `network_security_config.xml` auf\n   `false` als Standard und erlaube unverschlüsselten Verkehr nur für explizit benötigte\n   Domains wie lokale Repositories oder Onion-Adressen.\n   Where: resources/res/xml/network_security_config.xml:3\n   Security · MASVS-NETWORK · CWE-319 · found by manifest (nsc-cleartext)\n\n3. The app is built for an old version of Android\n   Die App ist für Android 10 (API 29) konfiguriert und verzichtet damit auf neuere\n   Datenschutz- und Sicherheitsfunktionen von Android. Nutzer mit neueren Android-\n   Versionen bekommen nicht den vollen Schutz, den ihr System eigentlich bietet.\n   How to fix: Setze `targetSdkVersion` in der `build.gradle` auf mindestens 34 (Android\n   14) und teste die App gründlich auf allen unterstützten Android-Versionen.\n   Where: resources/AndroidManifest.xml:13\n   Security · MASVS-PLATFORM · CWE-1104 · found by manifest (old-target-sdk)\n\n4. The app runs commands on the phone\n   Die App führt einen Systembefehl aus, um symbolische Verknüpfungen zu erstellen. Die\n   Pfade dafür kommen aus der App selbst und sind bereinigt, daher ist eine\n   Einschleusung von fremden Befehlen wahrscheinlich unwahrscheinlich.\n   How to fix: Prüfe, ob du `android.os.Os.symlink()` oder `Files.createSymbolicLink()`\n   statt `Runtime.getRuntime().exec()` verwenden kannst, um Shell-Befehle ganz zu\n   vermeiden.\n   AI review: probably a false alarm here: Die Befehlsargumente sind bereinigte interne\n   Dateipfade und der Befehl wird als String-Array ausgeführt, was Shell-Injection\n   verhindert. (still counted until a person checks it)\n   Where: org/fdroid/fdroid/compat/FileCompat.java:49 (FileCompat.symlinkRuntime)\n   Security · MASVS-CODE · CWE-78 · found by semgrep (runtime-exec)\n\n5. The app uses an outdated fingerprinting method\n   Die App verwendet MD5, um einen kurzen Identifikations-Hash aus Signaturdaten zu\n   berechnen. MD5 gilt als unsicher, aber hier dient es wahrscheinlich nur als\n   Erkennungsmerkmal und nicht zum Passwortschutz oder zur Download-Verifizierung.\n   How to fix: Ersetze MD5 durch SHA-256 für kryptografisch stärkere Identifikation:\n   `MessageDigest.getInstance('SHA-256')` statt `MessageDigest.getInstance('MD5')`.\n   AI review: probably a false alarm here: MD5 wird hier als Identifikations-Hash für\n   Signaturschlüssel genutzt, nicht für Passwortschutz oder Integritätsprüfung von\n   Downloads. (still counted until a person checks it)\n   Where: org/fdroid/index/IndexUtils.java:60 (IndexUtils.md5$index_release)\n   Security · MASVS-CRYPTO · CWE-328 · found by semgrep (weak-hash)\n\n────────────────────────────────────────────────────────────────────────────────────────\n🟡 SMELL - Clean up when you can (7)\n────────────────────────────────────────────────────────────────────────────────────────\n\n6. The app uses shared phone storage\n   Die App speichert Dateien im öffentlichen Downloads-Ordner auf dem Gerät. Andere Apps\n   können diese Dateien lesen. Das ist für Installationsdateien wahrscheinlich\n   beabsichtigt, aber sensible Daten sollten dort nicht liegen.\n   How to fix: Nutze nach Möglichkeit den app-privaten Speicher\n   (`getExternalFilesDir()`), wenn die Dateien nicht für andere Apps sichtbar sein\n   müssen.\n   Where: org/fdroid/fdroid/data/Apk.java:237 (Apk.getMediaInstallPath); org/fdroid/fdroid/data/App.java:362 (App.getObbDir); org/fdroid/fdroid/installer/ObfInstallerService.java:73 (ObfInstallerService.onHandleIntent); and 3 more places\n   Security · MASVS-STORAGE · CWE-922 · found by semgrep (external-storage)\n\n7. App data can be copied off the phone\n   Die App erlaubt es, dass ihre Daten mit Backup-Tools kopiert werden können. Das\n   bedeutet, dass gespeicherte Logins oder andere sensible Daten auf ein anderes Gerät\n   übertragen werden könnten.\n   How to fix: Setze `android:allowBackup='false'` im Manifest, oder nutze\n   `fullBackupContent` mit expliziten Ausschlussregeln für sensible Daten.\n   Where: resources/AndroidManifest.xml:114\n   Security · MASVS-STORAGE · CWE-530 · found by manifest (allow-backup)\n\n8. A crash is hidden instead of fixed\n   Die App fängt einen Absturz wegen fehlender Werte ab, anstatt vorher zu prüfen, ob\n   der Wert vorhanden ist. Das kann echte Fehler verbergen und macht es schwer, Probleme\n   zu finden.\n   How to fix: Prüfe alle Rückgabewerte auf null, bevor du sie verwendest, z.B. `if\n   (networkInterfaces == null) return;` anstatt NullPointerException abzufangen.\n   AI review: some of these places are probably false alarms: Der NPE-Fang dient als\n   vertretbarer UI-Fallback für fehlende Icons und verdeckt keinen echten Datenfehler.\n   (still counted until a person checks it)\n   Where: org/fdroid/fdroid/nearby/WifiStateChangeService.java:176 (WifiStateChangeService.setIpInfoFromNetworkInterface); org/fdroid/fdroid/net/ConnectivityMonitorService.java:42 (ConnectivityMonitorService.getNetworkState); org/fdroid/fdroid/privileged/views/AppSecurityPermissions.java:76 (MyPermissionGroupInfo.loadGroupIcon)\n   Likely bug · MASVS-CODE · CWE-395 · found by semgrep (catch-null-pointer)\n\n9. Background work is scheduled in an outdated way\n   Die App erstellt einen Handler ohne expliziten Thread-Bezug. Das ist veraltet und\n   kann zu seltenen Abstürzen führen, wenn der Code auf einem Hintergrundthread läuft.\n   How to fix: Nutze `new Handler(Looper.getMainLooper())` statt `new Handler()`, um\n   sicherzustellen, dass der Handler auf dem richtigen Thread läuft.\n   Where: org/fdroid/fdroid/nearby/UsbDeviceAttachedReceiver.java:31 (UsbDeviceAttachedReceiver.onReceive)\n   Likely bug · MASVS-CODE · CWE-1188 · found by semgrep (handler-without-looper)\n\n10. Errors are silently ignored\n   Die App fängt alle Fehler beim Löschen des Caches ab und ignoriert sie still. Wenn\n   etwas schiefgeht, merkt niemand davon. Das erschwert die Fehlersuche, ist aber bei\n   Cache-Bereinigung meist nicht kritisch.\n   How to fix: Nutze `Log.w(TAG, 'Cache deletion failed', unused)` im catch-Block statt\n   ihn leer zu lassen, damit Fehler im Log sichtbar bleiben.\n   AI review: some of these places are probably false alarms: Das leere catch ist bei\n   einer closeQuietly-Methode das beabsichtigte Standardverhalten. (still counted until\n   a person checks it)\n   Where: org/fdroid/fdroid/DeleteCacheService.java:26 (DeleteCacheService.onHandleWork); org/fdroid/fdroid/Utils.java:245 (Utils.closeQuietly); and 19 more places\n   Code quality · MASVS-CODE · CWE-390 · found by semgrep (empty-catch-block)\n\n11. Error details are printed to the logs\n   Die App gibt rohe Fehlerdetails in die Konsole aus statt sie ordentlich zu\n   protokollieren. In Release-Builden gehen diese Details verloren, und in Debug-Builden\n   könnten sie Interna verraten.\n   How to fix: Ersetze `e.printStackTrace()` durch `Log.w(TAG, 'Port check failed', e)`\n   für eine sauberere Protokollierung.\n   Where: org/fdroid/fdroid/Utils.java:640 (Utils.isPortInUse); org/fdroid/fdroid/installer/InstallManagerService.java:132 (InstallManagerService.onReceive); and 16 more places\n   Code quality · MASVS-CODE · CWE-209 · found by semgrep (print-stack-trace)\n\n12. The app shuts itself down abruptly\n   Die App zwingt sich selbst zum Schließen. Das ist hier wahrscheinlich gewollt, weil\n   es eine Exit-Funktion für Nutzer gibt, die die App sofort verlassen wollen. Es\n   überspringt aber die normale Aufräumarbeit.\n   How to fix: Keine Änderung nötig, dies ist eine bewusste Exit-Funktion. Prüfe nur, ob\n   `finishAndRemoveTask()` vor `System.exit(0)` zuverlässig ausgeführt wird.\n   AI review: probably a false alarm here: System.exit(0) ist hier Teil einer bewussten\n   Exit-Funktion zum sofortigen Schließen der App. (still counted until a person checks\n   it)\n   Where: org/fdroid/fdroid/panic/ExitActivity.java:29 (ExitActivity.onCreate)\n   Code quality · MASVS-CODE · CWE-382 · found by semgrep (system-exit)\n\n────────────────────────────────────────────────────────────────────────────────────────\n💡 AI SUGGESTIONS - not verified, not counted above (2)\n────────────────────────────────────────────────────────────────────────────────────────\n\n• Fehlendes return nach leerer ZIP-Prüfung (AI rates it warning, confidence high)\n  Wenn die ZIP-Datei leer ist, wird zwar eine Fehlermeldung gesendet, aber der Code\n  läuft weiter und versucht, das erste Element aus einer leeren ZIP-Datei zu holen. Das\n  führt zu einem Absturz statt einer sauberen Fehlermeldung.\n  How to fix: Füge ein `return;` nach `sendBroadcastInstall(...)` in Zeile 70 hinzu,\n  damit die Methode bei einer leeren ZIP-Datei abbricht.\n  Where: org/fdroid/fdroid/installer/ObfInstallerService.java:73\n\n• Stream-Lesen außerhalb des try-Blocks (AI rates it warning, confidence medium)\n  In der Methode `consumeStream` ist der try-Block leer, und der eigentliche\n  `inputStream.read()` Aufruf steht in der while-Bedingung außerhalb des try-Blocks.\n  Wenn read() einen Fehler wirft, wird er nicht abgefangen.\n  How to fix: Verschiebe den `inputStream.read()` Aufruf in den try-Block, z.B. `int n =\n  inputStream.read(new byte[256]); if (n == -1) return;`\n  Where: org/fdroid/fdroid/Utils.java:245\n\n════════════════════════════════════════════════════════════════════════════════════════\nABOUT THIS SCAN\n  File: fdroid.apk (sha256 c1677fb28f6cfc08…)\n  Signature: valid, schemes v1+v2+v3 · RSA 2048-bit · certificate sha256 43238d512c1e5eb2… (apksig 9.3.3)\n  Found 56 raw findings in 420 of the app's own code files (10,144 including libraries); 19 examples explained.\n  Engine 0.4.0 · severity policy 1.3.1 (OWASP MASVS v2, CWE) · jadx 1.5.6, semgrep 1.182.0, gitleaks 8.30.1, rea 6.7.0, apksig 9.3.3\n  Explained by: z-ai/glm-5.2 via openrouter\n  Took 80.8s\n\n  This is an automated scan of the app's decompiled code. Issues and their severity come\n  from fixed scanner rules, so the same app always gets the same result; the plain-\n  English wording and the 'AI suggestions' section are written by an AI and can be\n  wrong. The scan can miss problems and can raise false alarms, so treat it as a\n  starting point for review, not a guarantee that the app is safe."
+  "report_text": "════════════════════════════════════════════════════════════════════════════════════════\n APP SCAN REPORT · org.fdroid.fdroid\n════════════════════════════════════════════════════════════════════════════════════════\nF-Droid ist ein alternativer App-Store für Android, der freie und quelloffene Apps aus\nCommunity-Repositories anbietet.\n\nAt a glance: 1 critical · 4 warnings · 9 smells   (result fingerprint 0d450db09181b472)\n\nWHAT THIS APP DOES\n  Mit F-Droid kannst du freie Android-Apps durchsuchen, herunterladen, installieren und\n  aktualisieren. Die App verbindet sich mit verschiedenen Community-Servern, um App-\n  Kataloge und Installationsdateien zu laden. Sie unterstützt auch das Teilen von Apps\n  mit Geräten in der Nähe über WLAN, Bluetooth, NFC und USB. Zudem kann sie Apps\n  installieren, aktualisieren und deinstallieren sowie Repositorys über QR-Codes\n  hinzufügen.\n\nHOW IT WORKS\n  • Lädt App-Listen und Installationsdateien von verschiedenen F-Droid-Repositorys und\n    Spiegelservern herunter\n  • Verifiziert Downloads kryptografisch und installiert Apps mit Systemberechtigungen\n  • Erkennt Geräte im lokalen Netzwerk über WLAN und Bluetooth für App-Sharing in der\n    Nähe\n  • Nutzt QR-Code-Scanning über die Kamera, um neue Repositorys hinzuzufügen\n  • Unterstützt Tor-Onion-Dienste und IPFS für privaten und dezentralen Zugriff\n\nPERSONAL DATA IT CAN ACCESS\n  • Kamera: zum Scannen von QR-Codes für neue Repositorys\n  • Grobe Standortdaten: zum Entdecken von Geräten in der Nähe\n  • Bluetooth: zum Teilen von Apps mit Geräten in der Nähe\n  • NFC: zum Übertragen von Apps an andere Geräte\n  • USB-Zugriff: zum Verbinden mit externen Speichergeräten\n  • Speicherzugriff: zum Speichern heruntergeladener Apps und Mediendateien\n  • Installierte-Apps-Liste: zum Prüfen auf Updates und installierte Apps\n\nWHO IT TALKS TO\n  • F-Droid-Repositorys und zahlreiche Community-Spiegelserver: lädt App-Kataloge und\n    Installationsdateien herunter\n  • Tor-Onion-Dienste: ermöglicht privaten, verschleierten Zugriff auf Repositorys\n  • IPFS-Gateways: für dezentralen Inhaltabruf\n  • CleanInsights (metrics.cleaninsights.org): sammelt anonyme Nutzungsstatistiken\n  • Spendenplattformen (Liberapay, Flattr, OpenCollective): für Spenden an App-\n    Entwickler\n  • GitHub und GitLab: für Verknüpfungen zu Quellcode-Projekten\n\n────────────────────────────────────────────────────────────────────────────────────────\n🔴 CRITICAL - Fix before you release (1)\n────────────────────────────────────────────────────────────────────────────────────────\n\n1. Unpacking a zip file can overwrite the app's own files\n   Die App entpackt eine ZIP-Datei und verwendet den darin gespeicherten Dateinamen\n   direkt, um eine Datei zu erstellen. Eine specially hergestellte ZIP-Datei mit Namen\n   wie '../../etc/wichtig' könnte Dateien außerhalb des Downloads-Ordners überschreiben.\n   Das könnte dazu führen, dass jemand App-Dateien oder Nutzerdaten ersetzt.\n   How to fix: Prüfe jeden Dateinamen aus der ZIP-Datei, bevor du ihn verwendest: lehne\n   Einträge ab, die '..' oder absolute Pfade enthalten. Nutze z.B. `Path.normalize()`\n   und vergleiche, dass der resultierende Pfad noch im Zielverzeichnis liegt.\n   Where: org/fdroid/fdroid/installer/ObfInstallerService.java:73 (ObfInstallerService.onHandleIntent)\n   Security · MASVS-CODE · CWE-22 · found by semgrep (zip-path-traversal)\n\n────────────────────────────────────────────────────────────────────────────────────────\n🟠 WARNING - Fix soon (4)\n────────────────────────────────────────────────────────────────────────────────────────\n\n2. Unencrypted connections are allowed for some servers\n   Die Netzwerkeinstellungen erlauben generell unverschlüsseltes http:// für alle\n   Verbindungen. Das bedeutet, dass jemand im selben Netzwerk möglicherweise mitgelesene\n   Daten sehen kann. Für bestimmte wichtige Domains ist es gesperrt, aber für alle\n   anderen bleibt es offen.\n   How to fix: Setze `cleartextTrafficPermitted` in `network_security_config.xml` auf\n   `false` als Standard und erlaube unverschlüsselten Verkehr nur für explizit benötigte\n   Domains wie lokale Repositories oder Onion-Adressen.\n   Where: resources/res/xml/network_security_config.xml:3\n   Security · MASVS-NETWORK · CWE-319 · found by manifest (nsc-cleartext)\n\n3. The app is built for an old version of Android\n   Die App ist für Android 10 (API 29) konfiguriert und verzichtet damit auf neuere\n   Datenschutz- und Sicherheitsfunktionen von Android. Nutzer mit neueren Android-\n   Versionen bekommen nicht den vollen Schutz, den ihr System eigentlich bietet.\n   How to fix: Setze `targetSdkVersion` in der `build.gradle` auf mindestens 34 (Android\n   14) und teste die App gründlich auf allen unterstützten Android-Versionen.\n   Where: resources/AndroidManifest.xml:13\n   Security · MASVS-PLATFORM · CWE-1104 · found by manifest (old-target-sdk)\n\n4. The app runs commands on the phone\n   Die App führt einen Systembefehl aus, um symbolische Verknüpfungen zu erstellen. Die\n   Pfade dafür kommen aus der App selbst und sind bereinigt, daher ist eine\n   Einschleusung von fremden Befehlen wahrscheinlich unwahrscheinlich.\n   How to fix: Prüfe, ob du `android.os.Os.symlink()` oder `Files.createSymbolicLink()`\n   statt `Runtime.getRuntime().exec()` verwenden kannst, um Shell-Befehle ganz zu\n   vermeiden.\n   AI review: probably a false alarm here: Die Befehlsargumente sind bereinigte interne\n   Dateipfade und der Befehl wird als String-Array ausgeführt, was Shell-Injection\n   verhindert. (still counted until a person checks it)\n   Where: org/fdroid/fdroid/compat/FileCompat.java:49 (FileCompat.symlinkRuntime)\n   Security · MASVS-CODE · CWE-78 · found by semgrep (runtime-exec)\n\n5. The app uses an outdated fingerprinting method\n   Die App verwendet MD5, um einen kurzen Identifikations-Hash aus Signaturdaten zu\n   berechnen. MD5 gilt als unsicher, aber hier dient es wahrscheinlich nur als\n   Erkennungsmerkmal und nicht zum Passwortschutz oder zur Download-Verifizierung.\n   How to fix: Ersetze MD5 durch SHA-256 für kryptografisch stärkere Identifikation:\n   `MessageDigest.getInstance('SHA-256')` statt `MessageDigest.getInstance('MD5')`.\n   AI review: probably a false alarm here: MD5 wird hier als Identifikations-Hash für\n   Signaturschlüssel genutzt, nicht für Passwortschutz oder Integritätsprüfung von\n   Downloads. (still counted until a person checks it)\n   Where: org/fdroid/index/IndexUtils.java:60 (IndexUtils.md5$index_release)\n   Security · MASVS-CRYPTO · CWE-328 · found by semgrep (weak-hash)\n\n────────────────────────────────────────────────────────────────────────────────────────\n🟡 SMELL - Clean up when you can (9)\n────────────────────────────────────────────────────────────────────────────────────────\n\n6. The app uses shared phone storage\n   Die App speichert Dateien im öffentlichen Downloads-Ordner auf dem Gerät. Andere Apps\n   können diese Dateien lesen. Das ist für Installationsdateien wahrscheinlich\n   beabsichtigt, aber sensible Daten sollten dort nicht liegen.\n   How to fix: Nutze nach Möglichkeit den app-privaten Speicher\n   (`getExternalFilesDir()`), wenn die Dateien nicht für andere Apps sichtbar sein\n   müssen.\n   Where: org/fdroid/fdroid/data/Apk.java:237 (Apk.getMediaInstallPath); org/fdroid/fdroid/data/App.java:362 (App.getObbDir); org/fdroid/fdroid/installer/ObfInstallerService.java:73 (ObfInstallerService.onHandleIntent); and 3 more places\n   Security · MASVS-STORAGE · CWE-922 · found by semgrep (external-storage)\n\n7. Web links that open the app can be claimed by other apps\n   The app opens https:// links without Android App Links verification, so another app\n   can register the same links and receive them instead, including password-reset or\n   login links.\n   How to fix: Add `android:autoVerify=\"true\"` to the intent filter and publish an\n   `assetlinks.json` file on your domain.\n   Where: resources/AndroidManifest.xml:234; resources/AndroidManifest.xml:346\n   Security · MASVS-PLATFORM · CWE-939 · found by manifest (deep-link-not-verified)\n\n8. App data can be copied off the phone\n   Die App erlaubt es, dass ihre Daten mit Backup-Tools kopiert werden können. Das\n   bedeutet, dass gespeicherte Logins oder andere sensible Daten auf ein anderes Gerät\n   übertragen werden könnten.\n   How to fix: Setze `android:allowBackup='false'` im Manifest, oder nutze\n   `fullBackupContent` mit expliziten Ausschlussregeln für sensible Daten.\n   Where: resources/AndroidManifest.xml:114\n   Security · MASVS-STORAGE · CWE-530 · found by manifest (allow-backup)\n\n9. The app still runs on very old Android versions\n   On Android 6 and older the app trusts certificates the user installs by default, and\n   these phones no longer get security updates.\n   How to fix: Raise `minSdkVersion` to 24 (Android 7) or later, or add a network\n   security config that trusts only system certificates.\n   Where: resources/AndroidManifest.xml:12\n   Security · MASVS-PLATFORM · CWE-1104 · found by manifest (old-min-sdk)\n\n10. A crash is hidden instead of fixed\n   Die App fängt einen Absturz wegen fehlender Werte ab, anstatt vorher zu prüfen, ob\n   der Wert vorhanden ist. Das kann echte Fehler verbergen und macht es schwer, Probleme\n   zu finden.\n   How to fix: Prüfe alle Rückgabewerte auf null, bevor du sie verwendest, z.B. `if\n   (networkInterfaces == null) return;` anstatt NullPointerException abzufangen.\n   AI review: some of these places are probably false alarms: Der NPE-Fang dient als\n   vertretbarer UI-Fallback für fehlende Icons und verdeckt keinen echten Datenfehler.\n   (still counted until a person checks it)\n   Where: org/fdroid/fdroid/nearby/WifiStateChangeService.java:176 (WifiStateChangeService.setIpInfoFromNetworkInterface); org/fdroid/fdroid/net/ConnectivityMonitorService.java:42 (ConnectivityMonitorService.getNetworkState); org/fdroid/fdroid/privileged/views/AppSecurityPermissions.java:76 (MyPermissionGroupInfo.loadGroupIcon)\n   Likely bug · MASVS-CODE · CWE-395 · found by semgrep (catch-null-pointer)\n\n11. Background work is scheduled in an outdated way\n   Die App erstellt einen Handler ohne expliziten Thread-Bezug. Das ist veraltet und\n   kann zu seltenen Abstürzen führen, wenn der Code auf einem Hintergrundthread läuft.\n   How to fix: Nutze `new Handler(Looper.getMainLooper())` statt `new Handler()`, um\n   sicherzustellen, dass der Handler auf dem richtigen Thread läuft.\n   Where: org/fdroid/fdroid/nearby/UsbDeviceAttachedReceiver.java:31 (UsbDeviceAttachedReceiver.onReceive)\n   Likely bug · MASVS-CODE · CWE-1188 · found by semgrep (handler-without-looper)\n\n12. Errors are silently ignored\n   Die App fängt alle Fehler beim Löschen des Caches ab und ignoriert sie still. Wenn\n   etwas schiefgeht, merkt niemand davon. Das erschwert die Fehlersuche, ist aber bei\n   Cache-Bereinigung meist nicht kritisch.\n   How to fix: Nutze `Log.w(TAG, 'Cache deletion failed', unused)` im catch-Block statt\n   ihn leer zu lassen, damit Fehler im Log sichtbar bleiben.\n   AI review: some of these places are probably false alarms: Das leere catch ist bei\n   einer closeQuietly-Methode das beabsichtigte Standardverhalten. (still counted until\n   a person checks it)\n   Where: org/fdroid/fdroid/DeleteCacheService.java:26 (DeleteCacheService.onHandleWork); org/fdroid/fdroid/Utils.java:245 (Utils.closeQuietly); and 19 more places\n   Code quality · MASVS-CODE · CWE-390 · found by semgrep (empty-catch-block)\n\n13. Error details are printed to the logs\n   Die App gibt rohe Fehlerdetails in die Konsole aus statt sie ordentlich zu\n   protokollieren. In Release-Builden gehen diese Details verloren, und in Debug-Builden\n   könnten sie Interna verraten.\n   How to fix: Ersetze `e.printStackTrace()` durch `Log.w(TAG, 'Port check failed', e)`\n   für eine sauberere Protokollierung.\n   Where: org/fdroid/fdroid/Utils.java:640 (Utils.isPortInUse); org/fdroid/fdroid/installer/InstallManagerService.java:132 (InstallManagerService.onReceive); and 16 more places\n   Code quality · MASVS-CODE · CWE-209 · found by semgrep (print-stack-trace)\n\n14. The app shuts itself down abruptly\n   Die App zwingt sich selbst zum Schließen. Das ist hier wahrscheinlich gewollt, weil\n   es eine Exit-Funktion für Nutzer gibt, die die App sofort verlassen wollen. Es\n   überspringt aber die normale Aufräumarbeit.\n   How to fix: Keine Änderung nötig, dies ist eine bewusste Exit-Funktion. Prüfe nur, ob\n   `finishAndRemoveTask()` vor `System.exit(0)` zuverlässig ausgeführt wird.\n   AI review: probably a false alarm here: System.exit(0) ist hier Teil einer bewussten\n   Exit-Funktion zum sofortigen Schließen der App. (still counted until a person checks\n   it)\n   Where: org/fdroid/fdroid/panic/ExitActivity.java:29 (ExitActivity.onCreate)\n   Code quality · MASVS-CODE · CWE-382 · found by semgrep (system-exit)\n\n────────────────────────────────────────────────────────────────────────────────────────\n⛓ HOW THESE ISSUES COMBINE (1)\n────────────────────────────────────────────────────────────────────────────────────────\n\n🔴 A swapped file could overwrite the app's own files\n   Files can be replaced before the app reads them (connections that can be intercepted,\n   or shared phone storage other apps can write to), and the app unpacks zip files\n   without checking where each file goes, so a swapped download can write over the app's\n   own code and data.\n   Fix first: First check that every zip entry stays inside the target folder, then use\n   https:// and private storage for downloads.\n   Based on: I1, I2, I6\n\n════════════════════════════════════════════════════════════════════════════════════════\nWHAT WE CHECKED\n  44 checks ran: 30 passed, 14 found issues.\n\n  OWASP Top 10:2025\n  ❌ A01:2025 Broken Access Control: 3 issues found (9 checks)\n  ❌ A02:2025 Security Misconfiguration: 3 issues found (4 checks)\n  ✅ A03:2025 Software Supply Chain Failures: no issues (3 checks)\n  ❌ A04:2025 Cryptographic Failures: 2 issues found (11 checks)\n  ❌ A05:2025 Injection: 1 issue found (4 checks)\n  – A06:2025 Insecure Design: not covered by this scan\n  ✅ A07:2025 Authentication Failures: no issues (1 checks)\n  ✅ A08:2025 Software or Data Integrity Failures: no issues (5 checks)\n  ◐ A09:2025 Security Logging and Alerting Failures: no issues in what can be checked automatically (1 checks)\n  ❌ A10:2025 Mishandling of Exceptional Conditions: 4 issues found (4 checks)\n\n  OWASP Mobile Top 10:2024\n  ✅ M1:2024 Improper Credential Usage: no issues (1 checks)\n  ✅ M2:2024 Inadequate Supply Chain Security: no issues (3 checks)\n  ❌ M3:2024 Insecure Authentication/Authorization: 1 issue found (1 checks)\n  ❌ M4:2024 Insufficient Input/Output Validation: 2 issues found (5 checks)\n  ❌ M5:2024 Insecure Communication: 1 issue found (7 checks)\n  ✅ M6:2024 Inadequate Privacy Controls: no issues (1 checks)\n  ✅ M7:2024 Insufficient Binary Protections: no issues (5 checks)\n  ❌ M8:2024 Security Misconfiguration: 2 issues found (8 checks)\n  ❌ M9:2024 Insecure Data Storage: 2 issues found (3 checks)\n  ❌ M10:2024 Insufficient Cryptography: 1 issue found (4 checks)\n  Note: Insecure design (missing business rules, abuse cases, limits) needs a person who\n    knows what the app should do. VibeGuard flags the signs it can see in code, not the\n    design itself.\n  Note: Whether attacks are logged and someone is alerted happens on your servers, which\n    a scan of the app or website cannot see. VibeGuard checks that secrets are not\n    written to logs.\n  Note: Server code that was not uploaded, and your database's own access rules, are not\n    part of this scan.\n  Note: Business logic (for example whether one user can see another user's orders)\n    needs a person to review.\n  Note: A check that passed means the rule found nothing in the code or responses it\n    could see; it is not a promise that the problem can never occur.\n\n════════════════════════════════════════════════════════════════════════════════════════\nABOUT THIS SCAN\n  File: fdroid.apk (sha256 c1677fb28f6cfc08…)\n  Signature: valid, schemes v1+v2+v3 · RSA 2048-bit · certificate sha256 43238d512c1e5eb2… (apksig 9.3.3)\n  Found 59 raw findings in 420 of the app's own code files (10,144 including libraries); 19 examples explained.\n  Engine 0.4.0 · severity policy 1.4.0 (OWASP MASVS v2, CWE) · jadx 1.5.6, semgrep 1.182.0, gitleaks 8.30.1, rea 6.7.0, apksig 9.3.3\n  Explained by: z-ai/glm-5.2 via openrouter\n  Took 80.8s\n\n  This is an automated scan of the app's decompiled code. Issues and their severity come\n  from fixed scanner rules, so the same app always gets the same result; the AI writes\n  the plain-English wording. It covers the checks listed under 'What we checked' and\n  does not replace a full manual security audit."
 }

@@ -28,6 +28,8 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -201,9 +203,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=tls.CONTEXT))
 
 
-def _fetch(url: str) -> tuple[int, list[tuple[str, str]], bytes]:
+def _fetch(url: str, headers: dict | None = None, max_body: int = MAX_BODY) -> tuple[int, list[tuple[str, str]], bytes]:
     """GET without following redirects. Returns (status, headers, body), status 0 if unreachable."""
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         resp = _opener.open(req, timeout=HTTP_TIMEOUT)
     except urllib.error.HTTPError as e:
@@ -211,7 +213,7 @@ def _fetch(url: str) -> tuple[int, list[tuple[str, str]], bytes]:
     except (urllib.error.URLError, OSError, ValueError):
         return 0, [], b""
     with resp:
-        return resp.status, list(resp.headers.items()), resp.read(MAX_BODY)
+        return resp.status, list(resp.headers.items()), resp.read(max_body)
 
 
 def _follow(url: str, limit: int = 5) -> tuple[str, int, list[tuple[str, str]], bytes, list[str]]:
@@ -269,13 +271,24 @@ def http_checks(url: str, root: Path) -> tuple[list[Finding], dict]:
             add("web-no-https-redirect", f"http:// returns {p_status} instead of redirecting to https://.")
     if https and "strict-transport-security" not in hmap:
         add("web-missing-hsts", "No Strict-Transport-Security header.")
-    csp = hmap.get("content-security-policy", "")
+    html = body.decode("utf-8", "replace") if "html" in hmap.get("content-type", "html") else ""
+    (http_dir / "page.html").write_text(html)
+    meta = _meta_tags(html)
+    # A policy can also be set with <meta http-equiv="Content-Security-Policy">.
+    csp = hmap.get("content-security-policy", "") or meta.get("content-security-policy", "")
     if not csp:
         add("web-missing-csp", "No Content-Security-Policy header.")
+    elif weak := _weak_csp(csp):
+        add("web-csp-unsafe-inline", f"The Content-Security-Policy allows {weak}.",
+            header_line.get("content-security-policy", 1))
     if "frame-ancestors" not in csp and "x-frame-options" not in hmap:
         add("web-missing-frame-protection", "Neither X-Frame-Options nor CSP frame-ancestors is set.")
     if hmap.get("x-content-type-options", "").lower() != "nosniff":
         add("web-missing-nosniff", "X-Content-Type-Options: nosniff is not set.", severity="INFO")
+    if "referrer-policy" not in hmap and "referrer" not in meta:
+        add("web-missing-referrer-policy", "No Referrer-Policy header.", severity="INFO")
+    if "permissions-policy" not in hmap:
+        add("web-missing-permissions-policy", "No Permissions-Policy header.", severity="INFO")
     for name, value in headers:
         if name.lower() != "set-cookie":
             continue
@@ -293,23 +306,210 @@ def http_checks(url: str, root: Path) -> tuple[list[Finding], dict]:
             severity="INFO")
 
     origin = f"{urlsplit(final).scheme}://{urlsplit(final).netloc}"
-    findings += _exposed_files(origin, http_dir)
-    return findings, {"final_url": final, "status": status, "redirects": chain[:-1], "body": body}
+    check_errors: list[str] = []
+    for name, check in (("exposed-files", lambda: _exposed_files(origin, http_dir)),
+                        ("page", lambda: _page_checks(final, html, https)),
+                        ("cors", lambda: _cors_check(final, http_dir)),
+                        ("certificate", lambda: [] if local or not https else _certificate_check(final, http_dir))):
+        try:
+            findings += check()
+        except Exception as e:  # noqa: BLE001 - one failed probe is reported as "not checked", not fatal
+            log.warning("web check %s failed for %s: %s", name, final, e)
+            check_errors.append(f"{name}: {e}")
+    return findings, {"final_url": final, "status": status, "redirects": chain[:-1], "body": body,
+                      "check_errors": check_errors}
+
+
+def _meta_tags(html: str) -> dict[str, str]:
+    """<meta http-equiv=...> and <meta name=...> values, keyed by the lower-case name."""
+    tags = {}
+    for tag in re.findall(r"<meta\b[^>]*>", html, re.I):
+        name = re.search(r"\b(?:http-equiv|name)\s*=\s*[\"']?([^\"'\s>]+)", tag, re.I)
+        content = re.search(r"\bcontent\s*=\s*(\"[^\"]*\"|'[^']*')", tag, re.I)
+        if name and content:
+            tags.setdefault(name.group(1).lower(), content.group(1)[1:-1])
+    return tags
+
+
+def _weak_csp(csp: str) -> str:
+    """What makes a Content-Security-Policy ineffective against injected scripts ("" if nothing)."""
+    directives = {}
+    for part in csp.split(";"):
+        words = part.split()
+        if words:
+            directives.setdefault(words[0].lower(), [w.lower() for w in words[1:]])
+    sources = directives.get("script-src") or directives.get("default-src")
+    if sources is None:
+        return ""
+    weak = []
+    # With a nonce, a hash or 'strict-dynamic', browsers ignore 'unsafe-inline'.
+    if "'unsafe-inline'" in sources and not any(s.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
+                                                or s == "'strict-dynamic'" for s in sources):
+        weak.append("'unsafe-inline' scripts")
+    if "'unsafe-eval'" in sources:
+        weak.append("'unsafe-eval'")
+    return " and ".join(weak)
+
+
+# Public CDNs that serve fixed library versions, where an integrity hash is possible and expected.
+LIBRARY_CDNS = ("cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com", "code.jquery.com", "ajax.googleapis.com",
+                "stackpath.bootstrapcdn.com", "maxcdn.bootstrapcdn.com", "cdn.skypack.dev", "esm.sh", "ga.jspm.io")
+
+
+# Tracking scripts that set cookies or send visitor data, and consent tools that hold them back until the visitor
+# agrees (GDPR / ePrivacy). Google Consent Mode ('consent', 'default') counts as consent handling.
+TRACKERS = {"googletagmanager.com": "Google Tag Manager / Analytics", "google-analytics.com": "Google Analytics",
+            "connect.facebook.net": "Meta Pixel", "static.hotjar.com": "Hotjar", "clarity.ms": "Microsoft Clarity",
+            "snap.licdn.com": "LinkedIn Insight", "analytics.tiktok.com": "TikTok Pixel", "cdn.segment.com": "Segment",
+            "cdn.mxpnl.com": "Mixpanel", "js.hs-scripts.com": "HubSpot"}
+CONSENT_TOOLS = ("cookiebot.com", "cookielaw.org", "onetrust.com", "usercentrics.eu", "cookieyes.com", "iubenda.com",
+                 "privacy-center.org", "consentmanager.net", "termly.io", "osano.com", "klaro", "cookie-script.com",
+                 "complianz", "borlabs", "'consent', 'default'", '"consent", "default"', "'consent','default'")
+
+
+def _tracking_check(html: str) -> list[Finding]:
+    """A tracker on the page and no consent tool: tracking probably starts before the visitor agrees."""
+    lowered = html.lower()
+    if any(tool in lowered for tool in CONSENT_TOOLS):
+        return []
+    for m in re.finditer(r"<script\b[^>]*\bsrc\s*=\s*[\"']?([^\"'\s>]+)", html, re.I):
+        host = (urlsplit(urljoin("https://x/", m.group(1))).hostname or "").lower()
+        name = next((label for domain, label in TRACKERS.items() if host == domain or host.endswith("." + domain)), None)
+        if name:
+            return [Finding("http", "web-tracking-before-consent", "security", "http/page.html",
+                            html.count("\n", 0, m.start()) + 1,
+                            f"{name} is loaded and the page has no cookie consent tool.", "INFO",
+                            extra={"target": "web"})]
+    return []
+
+
+def _page_checks(page_url: str, html: str, https: bool) -> list[Finding]:
+    """Scripts, styles and frames the page loads: unencrypted (mixed content) or from a CDN without integrity."""
+    findings = _tracking_check(html)
+    page_host = (urlsplit(page_url).hostname or "").lower()
+    for m in re.finditer(r"<(script|link|iframe)\b[^>]*>", html, re.I):
+        tag, kind = m.group(0), m.group(1).lower()
+        if kind == "link" and not re.search(r"\brel\s*=\s*[\"']?[^\"'>]*stylesheet", tag, re.I):
+            continue
+        ref = re.search(r"\b(?:src|href)\s*=\s*[\"']?([^\"'\s>]+)", tag, re.I)
+        if not ref:
+            continue
+        target = urljoin(page_url, ref.group(1))
+        host = (urlsplit(target).hostname or "").lower()
+        line = html.count("\n", 0, m.start()) + 1
+        if https and target.startswith("http://") and host not in LOCAL_HOSTS:
+            findings.append(Finding("http", "web-mixed-content", "security", "http/page.html", line,
+                                    f"The page loads {target} over plain http://.", "WARNING", extra={"target": "web"}))
+        elif (kind != "iframe" and host != page_host and host.endswith(LIBRARY_CDNS)
+              and not re.search(r"\bintegrity\s*=", tag, re.I)):
+            findings.append(Finding("http", "web-script-no-integrity", "security", "http/page.html", line,
+                                    f"{target} is loaded from a public CDN without an integrity hash.", "INFO",
+                                    extra={"target": "web"}))
+    return findings
+
+
+CORS_PROBE_ORIGIN = "https://cors-check.vibeguard.invalid"
+
+
+def _cors_check(page_url: str, http_dir: Path) -> list[Finding]:
+    """Ask as if from another website: does the server hand its responses to any origin?"""
+    status, headers, _ = _fetch(page_url, {"Origin": CORS_PROBE_ORIGIN}, max_body=0)
+    hmap = {k.lower(): v for k, v in headers}
+    allowed = hmap.get("access-control-allow-origin", "").strip()
+    credentials = hmap.get("access-control-allow-credentials", "").strip().lower() == "true"
+    if not status or allowed != CORS_PROBE_ORIGIN:
+        return []
+    (http_dir / "cors.txt").write_text(
+        f"GET {page_url}\nOrigin: {CORS_PROBE_ORIGIN}\n\nHTTP {status}\n"
+        f"Access-Control-Allow-Origin: {allowed}\n"
+        + (f"Access-Control-Allow-Credentials: {hmap['access-control-allow-credentials']}\n" if credentials else ""))
+    if credentials:
+        return [Finding("http", "web-cors-any-origin-credentials", "security", "http/cors.txt", 5,
+                        "The server allows any website to make logged-in requests and read the response.", "ERROR",
+                        extra={"target": "web"})]
+    return [Finding("http", "web-cors-reflects-origin", "security", "http/cors.txt", 5,
+                    "The server copies any website's Origin into Access-Control-Allow-Origin.", "WARNING",
+                    extra={"target": "web"})]
+
+
+CERT_WARNING_DAYS = 21
+
+
+def _certificate_check(page_url: str, http_dir: Path) -> list[Finding]:
+    parts = urlsplit(page_url)
+    host, port = parts.hostname or "", parts.port or 443
+    with socket.create_connection((host, port), timeout=HTTP_TIMEOUT) as sock:
+        with tls.CONTEXT.wrap_socket(sock, server_hostname=host) as conn:
+            cert = conn.getpeercert()
+    expires = datetime.fromtimestamp(ssl_cert_time(cert["notAfter"]), timezone.utc)
+    days = (expires - datetime.now(timezone.utc)).days
+    (http_dir / "certificate.txt").write_text(f"Certificate for {host}\nExpires: {expires:%Y-%m-%d} ({days} days)\n")
+    if days > CERT_WARNING_DAYS:
+        return []
+    return [Finding("http", "web-cert-expiring", "security", "http/certificate.txt", 2,
+                    f"The certificate for {host} expires on {expires:%Y-%m-%d} ({days} days).", "WARNING",
+                    extra={"target": "web"})]
+
+
+def ssl_cert_time(value: str) -> float:
+    import ssl
+    return ssl.cert_time_to_seconds(value)
+
+
+ENV_FILES = ("/.env", "/.env.local", "/.env.production", "/.env.development", "/.env.backup")
+BACKUP_FILES = ("/backup.zip", "/backup.sql", "/backup.tar.gz", "/dump.sql", "/database.sql", "/db.sql",
+                "/site.zip", "/www.zip", "/db.sqlite", "/database.sqlite")
+LISTING_DIRS = ("/uploads/", "/files/", "/backup/", "/backups/", "/static/", "/assets/", "/images/")
+
+
+def _probe_all(origin: str, paths: tuple[str, ...], max_body: int = 64 * 1024) -> dict[str, tuple]:
+    """Fetch several paths of the site at once (each probe is a plain, read-only GET)."""
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(zip(paths, pool.map(lambda p: _fetch(origin + p, max_body=max_body), paths)))
+
+
+def _is_backup(body: bytes, ctype: str) -> bool:
+    """Real archive or database content, not a single-page app answering every path with its HTML."""
+    if "html" in ctype or body.lstrip()[:15].lower().startswith((b"<!doctype", b"<html")):
+        return False
+    head = body[:4096]
+    return (head.startswith((b"PK\x03\x04", b"\x1f\x8b", b"SQLite format 3\x00"))
+            or bool(re.search(rb"(?i)\b(create table|insert into|-- mysql dump|postgresql database dump)\b", head)))
 
 
 def _exposed_files(origin: str, http_dir: Path) -> list[Finding]:
     findings = []
-    status, headers, body = _fetch(origin + "/.env")
-    text = body.decode("utf-8", "replace")
-    ctype = next((v for k, v in headers if k.lower() == "content-type"), "")
-    keys = re.findall(r"(?m)^\s*(?:export\s+)?([A-Z][A-Z0-9_]{1,63})\s*=", text)
-    if status == 200 and keys and "html" not in ctype:
-        # Keep only the variable names as evidence - never the values.
-        (http_dir / "exposed-env.txt").write_text(
-            f"GET {origin}/.env -> {status}\n" + "\n".join(f"{k}=<hidden>" for k in keys[:50]) + "\n")
-        findings.append(Finding("http", "web-exposed-env-file", "security", "http/exposed-env.txt", 1,
-                                f"{origin}/.env is publicly downloadable ({len(keys)} variables).", "ERROR",
-                                extra={"target": "web"}))
+    probes = _probe_all(origin, ENV_FILES + BACKUP_FILES + LISTING_DIRS + ("/.DS_Store",))
+    for path in ENV_FILES:
+        status, headers, body = probes[path]
+        text = body.decode("utf-8", "replace")
+        ctype = next((v for k, v in headers if k.lower() == "content-type"), "")
+        keys = re.findall(r"(?m)^\s*(?:export\s+)?([A-Z][A-Z0-9_]{1,63})\s*=", text)
+        if status == 200 and keys and "html" not in ctype:
+            # Keep only the variable names as evidence - never the values.
+            name = "exposed-env.txt" if path == "/.env" else f"exposed{path.replace('/.', '-')}.txt"
+            (http_dir / name).write_text(
+                f"GET {origin}{path} -> {status}\n" + "\n".join(f"{k}=<hidden>" for k in keys[:50]) + "\n")
+            findings.append(Finding("http", "web-exposed-env-file", "security", f"http/{name}", 1,
+                                    f"{origin}{path} is publicly downloadable ({len(keys)} variables).", "ERROR",
+                                    extra={"target": "web"}))
+    backups = [p for p in BACKUP_FILES if probes[p][0] == 200
+               and _is_backup(probes[p][2], next((v for k, v in probes[p][1] if k.lower() == "content-type"), ""))]
+    if backups:
+        (http_dir / "exposed-backups.txt").write_text("".join(f"GET {origin}{p} -> 200 (archive or database)\n" for p in backups))
+        for i, path in enumerate(backups, 1):
+            findings.append(Finding("http", "web-exposed-backup", "security", "http/exposed-backups.txt", i,
+                                    f"{origin}{path} is publicly downloadable.", "ERROR", extra={"target": "web"}))
+    listed = [p for p in LISTING_DIRS if probes[p][0] == 200
+              and re.search(rb"<title>\s*(index of|directory listing for) /", probes[p][2][:4096], re.I)]
+    ds_status, _, ds_body = probes["/.DS_Store"]
+    if ds_status == 200 and ds_body[4:8] == b"Bud1":
+        listed.append("/.DS_Store")
+    if listed:
+        (http_dir / "directory-listing.txt").write_text("".join(f"GET {origin}{p} -> 200 (lists files)\n" for p in listed))
+        for i, path in enumerate(listed, 1):
+            findings.append(Finding("http", "web-directory-listing", "security", "http/directory-listing.txt", i,
+                                    f"{origin}{path} lists the files in a folder.", "WARNING", extra={"target": "web"}))
     status, _, body = _fetch(origin + "/.git/HEAD")
     if status == 200 and body.decode("utf-8", "replace").startswith("ref: "):
         (http_dir / "exposed-git.txt").write_text(f"GET {origin}/.git/HEAD -> {status}\n{body[:200].decode('utf-8', 'replace')}")
@@ -502,7 +702,7 @@ def scan_website(url: str) -> tuple[UnpackedApk, dict, dict]:
         raise
     scripts_dir = capture["scripts_dir"]
     scripts_dir.mkdir(exist_ok=True)
-    errors: list[str] = []
+    errors: list[str] = [f"http {e}" for e in http_info.get("check_errors", [])]
     try:
         findings += _run_semgrep([scripts_dir], root, WEB_RULES_FILE)
     except ScanError as e:
@@ -511,6 +711,13 @@ def scan_website(url: str) -> tuple[UnpackedApk, dict, dict]:
         findings += _classify_secrets(run_gitleaks(root, [scripts_dir], work_dir / "gitleaks.json"))
     except ScanError as e:
         errors.append(f"gitleaks: {e}")
+    from scanner import supply_chain
+    captured = sorted(p for p in scripts_dir.rglob("*") if p.is_file() and p.suffix in (".js", ".mjs", ".cjs"))
+    libraries = supply_chain.bundle_libraries(captured, root)
+    try:
+        findings += supply_chain.vulnerability_findings(libraries)
+    except ScanError as e:
+        errors.append(f"osv: {e}")
     findings += _source_map_findings(capture["bundle"], capture["files"], root) + capture.get("findings", [])
     for f in findings:
         f.extra["target"] = "web"
@@ -545,7 +752,7 @@ def scan_website(url: str) -> tuple[UnpackedApk, dict, dict]:
         "app_code": {"packages": [f"{parts.scheme}://{parts.netloc}"], "source_dirs": [str(scripts_dir)],
                      "java_files": len(scripts)},
         "libraries": _vendors(evidence),
-        "library_versions": [],
+        "library_versions": [{"library": d.name, "version": d.version} for d in libraries],
         "unrecognized_code": [],
         "endpoints": sorted(endpoints.values(), key=lambda e: (not e["insecure"], e["host"], e["url"])),
         "stats": {"total_java_files": len(scripts), "library_prefixes_found": 0},

@@ -17,10 +17,10 @@ def check(rules: Path, target: Path) -> tuple[list[str], list[str]]:
     lines = target.read_text().splitlines()
     expected, ok = set(), set()
     for i, line in enumerate(lines):
-        m = re.search(r"//\s*(ruleid|ok):\s*([\w-]+)", line)
+        m = re.search(r"(?://|#)\s*(ruleid|ok):\s*([\w-]+)", line)
         if not m:
             continue
-        nxt = next(j for j in range(i + 1, len(lines)) if lines[j].strip() and not lines[j].strip().startswith("//"))
+        nxt = next(j for j in range(i + 1, len(lines)) if lines[j].strip() and not lines[j].strip().startswith(("//", "#")))
         (expected if m.group(1) == "ruleid" else ok).add((m.group(2), nxt + 1))
     out = subprocess.run(["semgrep", "scan", "--json", "--quiet", "--metrics=off", "--disable-version-check",
                           "--no-git-ignore", "--config", str(rules), str(target)], capture_output=True, text=True, timeout=300)

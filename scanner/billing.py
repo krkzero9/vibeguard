@@ -23,13 +23,16 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", Path(__file__).resolve().parent.paren
 REPORT_TTL_SECONDS = int(os.environ.get("REPORT_TTL_HOURS", 24)) * 3600
 CURRENCY = "USD"
 PLANS = {
-    "report": {"name": "Bug report", "price_cents": 900, "available": True, "needs": "scan",
-               "includes": "Where every issue is, plain-English explanations, how to fix each one, AI suggestions"},
-    "fix": {"name": "Bug fixing", "price_cents": 5000, "available": True, "needs": "source",
-            "includes": "Fixes for every critical issue and warning in your source code, re-scanned to prove they are gone"},
-    "improve": {"name": "Code improvement", "price_cents": 15000, "available": True, "needs": "source",
-                "includes": "Everything in Bug fixing, plus code smells fixed, a structure review with refactoring plans, "
-                            "and a ready-to-open pull request"},
+    "report": {"name": "Quick-Scan & Report", "price_cents": 2900, "available": True, "needs": "scan",
+               "includes": "What's risky and what's already fine, what to do first in plain language, and where each "
+                           "issue is"},
+    "fix": {"name": "Secure & Auto-Fix", "price_cents": 9900, "available": True, "needs": "source",
+            "includes": "The report, then the safe fixes done for you, each one re-scanned to prove it worked"},
+    # $199 for a website project, $249 for an Android project (or both); see price_for().
+    "improve": {"name": "Deep Architecture Audit", "price_cents": 19900, "price_android_cents": 24900, "available": True,
+                "needs": "source",
+                "includes": "Everything in Secure & Auto-Fix, plus a structure review, a ready-to-open pull request and "
+                            "the What we checked certificate you can hand over"},
 }
 _ID_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
 _locks: dict[str, threading.Lock] = {}
@@ -48,6 +51,16 @@ def paywall_enabled() -> bool:
     return os.environ.get("PAYWALL", "on").strip().lower() not in ("off", "0", "false", "no")
 
 
+def price_for(plan: str, record: dict | None = None) -> int:
+    """The price of a plan for one stored scan: the audit costs more for an Android project."""
+    info = PLANS[plan]
+    if record and "price_android_cents" in info:
+        cov = (record.get("free_report") or {}).get("coverage") or {}
+        if cov.get("java_files") or cov.get("kotlin_files") or cov.get("manifests"):
+            return info["price_android_cents"]
+    return info["price_cents"]
+
+
 def public_plans() -> list[dict]:
     return [{"id": key, **plan, "currency": CURRENCY} for key, plan in PLANS.items()]
 
@@ -57,7 +70,7 @@ def public_plans() -> list[dict]:
 def save_scan(state: dict, free_report: dict, owner: str | None = None, cache_key: str | None = None,
               kind: str = "scan", report_id: str | None = None) -> str:
     """owner is the account id; cache_key identifies the input (file hash + engine + versions).
-    kind is "scan" (an app or website) or "source" (a source project for the Bug fixing tier)."""
+    kind is "scan" (an app or website) or "source" (a source project for the fixing tiers)."""
     report_id = report_id or new_id()
     _write("reports", report_id, {"created": time.time(), "paid": False, "state": state, "owner": owner, "kind": kind,
                                   "cache_key": cache_key, "free_report": free_report, "full_report": None})
@@ -123,11 +136,15 @@ def lock_report(report: dict) -> dict:
         "app": {"package_name": report["app"]["package_name"], "one_liner": report["app"]["one_liner"]},
         "counts": report["counts"],
         "result_fingerprint": report["result_fingerprint"],
-        "issues": {group: [{k: issue[k] for k in ("id", "rule_id", "title", "severity", "kind", "occurrences", "standard")}
+        "issues": {group: [{k: issue[k] for k in ("id", "rule_id", "title", "severity", "kind", "occurrences")}
                            for issue in issues] for group, issues in report["issues"].items()},
         "scan": {k: scan[k] for k in ("apk_name", "apk_sha256", "url", "scanned_at", "seconds_total", "engine_version",
                                       "policy_version", "tool_versions") if k in scan}
                 | {"reverse_engineering": {k: (scan.get("reverse_engineering") or {}).get(k) for k in ("engine", "coverage")}},
+        # Attack paths are named (not explained) in the free result, like the issues.
+        "attack_paths": [{k: p[k] for k in ("id", "title", "severity")} for p in report.get("attack_paths", [])],
+        # The certificate of what was checked is free: it shows what passed, never where issues are.
+        "coverage": report.get("coverage"),
         "warnings": report["warnings"],
         "disclaimer": report["disclaimer"],
     }
@@ -143,7 +160,7 @@ def create_checkout(report_id: str, plan: str) -> dict:
     record = load_scan(report_id)
     kind = record.get("kind", "scan")
     if PLANS[plan]["needs"] != kind:
-        raise BillingError("Bug fixing works on your source code: upload it on the \"Fix my code\" tab."
+        raise BillingError("Secure & Auto-Fix works on your source code: upload it on the \"Fix my code\" tab."
                            if plan == "fix" else "This plan is for app and website scans.")
     if record["paid"]:
         return {"already_paid": True, "report_url": f"/app?report={report_id}"}
@@ -153,7 +170,7 @@ def create_checkout(report_id: str, plan: str) -> dict:
     report = record["free_report"]
     _write("orders", order_id, {
         "id": order_id, "report_id": report_id, "plan": plan, "plan_name": PLANS[plan]["name"],
-        "price_cents": PLANS[plan]["price_cents"], "currency": CURRENCY, "status": "open", "mode": "demo",
+        "price_cents": price_for(plan, record), "currency": CURRENCY, "status": "open", "mode": "demo",
         "created": time.time(),
         "scanned": report["scan"].get("apk_name") or report["scan"].get("url"),
         "counts": report["counts"], "result_fingerprint": report["result_fingerprint"],

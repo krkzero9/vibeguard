@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
@@ -18,6 +19,8 @@ RULES_FILE = Path(__file__).resolve().parent.parent / "rules" / "android.yml"
 SCAN_TIMEOUT_SECONDS = 600
 # Old Android versions lack protections like scoped storage and HTTPS-by-default.
 MIN_SAFE_TARGET_SDK = 30
+# Below Android 7 (API 24) apps trust user-installed certificates by default and get no security updates.
+MIN_SAFE_MIN_SDK = 24
 
 
 @dataclass
@@ -54,11 +57,40 @@ def run_static_scan(unpacked: UnpackedApk, app_map: dict) -> dict:
         signature = signing.summary(sig)
         return signing.signature_findings(sig)
 
+    def check_flutter() -> list[Finding]:
+        """Flutter compiles the app's Dart code into lib/<abi>/libapp.so, which the code rules cannot read. Its text
+        (strings) still holds keys and addresses, so those are secret-scanned and the report says what was covered."""
+        if not unpacked.apk_path.is_file():
+            return []
+        import zipfile
+        try:
+            with zipfile.ZipFile(unpacked.apk_path) as apk:
+                libs = sorted(n for n in apk.namelist() if re.fullmatch(r"lib/[^/]+/libapp\.so", n))
+                if not libs:
+                    return []
+                data = apk.read(libs[0])
+        except (zipfile.BadZipFile, OSError, KeyError) as e:
+            raise ScanError(f"could not read the Flutter code: {e}") from e
+        strings_dir = jadx_root / "flutter"
+        strings_dir.mkdir(exist_ok=True)
+        text = "\n".join(m.decode("ascii") for m in re.findall(rb"[\x20-\x7e]{8,}", data))
+        (strings_dir / "libapp.so.strings.txt").write_text(text + "\n")
+        unpacked.warnings.append(
+            "This is a Flutter app: its Dart code is compiled into libapp.so, so the code rules cover only the "
+            "Android part of the app. Keys and passwords in the compiled Dart code were still checked.")
+        return run_gitleaks(jadx_root, [strings_dir], unpacked.work_dir / "gitleaks-flutter.json")
+
+    def check_libraries() -> list[Finding]:
+        from scanner import supply_chain
+        return supply_chain.vulnerability_findings(supply_chain.apk_dependencies(unpacked.resources_dir, jadx_root))
+
     for name, scanner in (
         ("semgrep", lambda: _run_semgrep(app_dirs, jadx_root)),
         ("gitleaks", lambda: _run_gitleaks(unpacked, app_dirs, jadx_root)),
         ("manifest", lambda: _check_manifest(unpacked)),
         ("signature", check_signature),
+        ("osv", check_libraries),
+        ("flutter", check_flutter),
     ):
         try:
             findings += scanner()
@@ -231,7 +263,29 @@ def _check_manifest(unpacked: UnpackedApk) -> list[Finding]:
             f"The app targets Android API {target}, so it opts out of newer Android privacy and security protections.",
             line_of("targetSdkVersion"))
 
+    minimum = attr(sdk, "minSdkVersion")
+    if minimum and minimum.isdigit() and int(minimum) < MIN_SAFE_MIN_SDK:
+        add("old-min-sdk", "security", "INFO",
+            f"The app still installs on Android API {minimum}, where user-installed certificates are trusted by default.",
+            line_of("minSdkVersion"))
+
     findings += _check_network_security_config(unpacked, attr(app, "networkSecurityConfig"))
+
+    # https:// links that open the app without App Links verification can be claimed by another app.
+    for tag in ("activity", "activity-alias"):
+        for el in root.iter(tag):
+            for flt in el.findall("intent-filter"):
+                actions = {attr(a, "name") for a in flt.findall("action")}
+                categories = {attr(c, "name") for c in flt.findall("category")}
+                data = flt.findall("data")
+                schemes = {attr(d, "scheme") for d in data}
+                if ("android.intent.action.VIEW" in actions and "android.intent.category.BROWSABLE" in categories
+                        and schemes & {"http", "https"} and attr(flt, "autoVerify") != "true"):
+                    hosts = sorted({h for d in data if (h := attr(d, "host"))}) or ["any website"]
+                    name = attr(el, "name") or "?"
+                    add("deep-link-not-verified", "security", "INFO",
+                        f"{name.rsplit('.', 1)[-1]} opens links to {', '.join(hosts[:3])} without App Links verification.",
+                        line_of(f'android:name="{name}"'))
 
     # Exported services/receivers/providers with no permission can be triggered by any app.
     for tag in ("service", "receiver", "provider"):
@@ -289,7 +343,7 @@ def _dedupe(findings: list[Finding]) -> list[Finding]:
         if key not in seen:
             seen.add(key)
             unique.append(f)
-    order = {"secret": 0, "security": 1, "bug": 2, "smell": 3}
+    order = {"secret": 0, "security": 1, "dependency": 2, "bug": 3, "smell": 4}
     return sorted(unique, key=lambda f: (order.get(f.category, 9), f.file, f.line))
 
 

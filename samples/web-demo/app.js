@@ -41,6 +41,26 @@ function notifyParent(state) {
   window.parent.postMessage(state, "*");
 }
 
+function createResetToken() {
+  return Math.random().toString(36).slice(2);
+}
+
+function continueAfterLogin() {
+  const next = new URLSearchParams(location.search).get("next");
+  if (next) window.location.href = next;
+}
+
+function askAssistant(question) {
+  // The AI SDK running in the browser ships the API key to every visitor.
+  const ai = new OpenAI({ apiKey: window.TASKPAL_AI_KEY, dangerouslyAllowBrowser: true });
+  return ai.chat.completions.create({ model: "gpt-4o-mini", messages: [{ role: "user", content: question }] });
+}
+
+function showAdminTools() {
+  // The browser decides who is an admin - anyone can set this value in their own browser.
+  if (localStorage.getItem("role") === "admin") document.getElementById("out").textContent = "Admin tools";
+}
+
 showGreeting();
 calculate();
 //# sourceMappingURL=app.js.map

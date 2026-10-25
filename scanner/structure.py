@@ -1,4 +1,4 @@
-"""Deterministic structure measurements for the Code improvement tier.
+"""Deterministic structure measurements for the Deep Architecture Audit tier.
 
 Semgrep locates every Java method and constructor; the size of each is then measured here, so the same
 code always gives the same list. Thresholds are SonarSource's defaults for Java:

@@ -5,74 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VibeGuard</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <style>
-  /* VibeGuard design tokens (light; dark below). */
+  /* VibeGuard design tokens: the same light, lime look as the landing page (light only). */
   :root {
-    --bg: #f1f4ef; --card: #ffffff; --surface-2: #f4f7f1; --panel: #0c120b; --panel-fg: #cfe6b8;
-    --text: #141a12; --muted: #58634f; --faint: #828e78; --border: #d7ddd2;
-    --accent: #3f7d1e; --accent-bright: #6fbf33; --accent-text: #ffffff; --accent-soft: #e3f0d6;
-    --critical: #b4322a; --critical-bg: #f7e2e0;
-    --warning: #9a6a12; --warning-bg: #f6ebd6;
-    --smell: #3a5a93; --smell-bg: #e2e9f5;
-    --fine: #3f7d1e; --fine-bg: #e3f0d6; --code-bg: #f4f7f1;
-    --shadow: 0 1px 2px rgba(16,24,16,.06), 0 8px 24px rgba(16,24,16,.07);
-    --display: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --bg: #eff1ea; --card: #ffffff; --surface-2: #f3f5ee; --panel: #121410; --panel-fg: #c9f59f;
+    --text: #121410; --muted: #565b51; --faint: #80857a; --border: #dfe2d8;
+    --lime: #a8f26b; --lime-strong: #94e255;
+    --accent: #2f6d16; --accent-bright: #a8f26b; --accent-text: #121410; --accent-soft: #edfadd;
+    --critical: #b4322a; --critical-bg: #f9e3e1;
+    --warning: #946410; --warning-bg: #f8eed9;
+    --smell: #3a5a93; --smell-bg: #e4eaf5;
+    --fine: #2f6d16; --fine-bg: #e6f6d5; --code-bg: #f3f5ee;
+    --shadow: 0 1px 2px rgba(18,20,16,.05), 0 6px 20px rgba(18,20,16,.06);
+    --display: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-    --bg: #0a0e09; --card: #121810; --surface-2: #0e130c; --panel: #050804;
-    --text: #e7ece2; --muted: #9aa78d; --faint: #6a7760; --border: #242c1f;
-    --accent: #8fd14f; --accent-bright: #a6e85f; --accent-text: #0a1204; --accent-soft: #1c2a12;
-    --critical: #e86b62; --critical-bg: #3a1f1d; --warning: #d9a23f; --warning-bg: #352a16;
-    --smell: #7aa0dd; --smell-bg: #1b2740; --fine: #8fd14f; --fine-bg: #1c2a12; --code-bg: #0e130c;
-    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 34px rgba(0,0,0,.55);
-    color-scheme: dark;
-  } }
-  :root[data-theme="dark"] {
-    --bg: #0a0e09; --card: #121810; --surface-2: #0e130c; --panel: #050804;
-    --text: #e7ece2; --muted: #9aa78d; --faint: #6a7760; --border: #242c1f;
-    --accent: #8fd14f; --accent-bright: #a6e85f; --accent-text: #0a1204; --accent-soft: #1c2a12;
-    --critical: #e86b62; --critical-bg: #3a1f1d; --warning: #d9a23f; --warning-bg: #352a16;
-    --smell: #7aa0dd; --smell-bg: #1b2740; --fine: #8fd14f; --fine-bg: #1c2a12; --code-bg: #0e130c;
-    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 34px rgba(0,0,0,.55);
-    color-scheme: dark;
-  }
   * { box-sizing: border-box; }
+
+  /* Logo: the check mark draws itself, and the badge tilts on hover. */
+  .vg-logo { transition: transform .25s ease; }
+  .vg-logo .tick { stroke-dasharray: 14; stroke-dashoffset: 14; animation: vg-draw .7s .3s cubic-bezier(.6,0,.2,1) forwards; }
+  @keyframes vg-draw { to { stroke-dashoffset: 0; } }
+  a:hover > .vg-logo, .brand:hover .vg-logo { transform: rotate(-8deg) scale(1.06); }
+
+  /* Small touches: report cards rise in, numbers count up (JS), the progress bar shimmers, a scan-line sweeps the checks. */
+  #report > * { animation: vg-rise .45s both; }
+  #report > *:nth-child(2) { animation-delay: .04s; } #report > *:nth-child(3) { animation-delay: .08s; }
+  #report > *:nth-child(4) { animation-delay: .12s; } #report > *:nth-child(5) { animation-delay: .16s; }
+  #report > *:nth-child(n+6) { animation-delay: .2s; }
+  /* Movement only: content stays fully visible even where animations are paused. */
+  @keyframes vg-rise { from { transform: translateY(10px); } }
+  .tile { transition: transform .2s ease; } .tile:hover { transform: translateY(-2px); }
+  .checking { position: relative; overflow: hidden; }
+  .checking::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(168, 242, 107, .28), transparent);
+    transform: translateX(-100%); animation: vg-sweep 2.6s ease-in-out infinite; }
+  @keyframes vg-sweep { to { transform: translateX(100%); } }
+  #vg-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .vg-logo .tick { stroke-dashoffset: 0; }
+  }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
   main { max-width: 860px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-left, 0px)) 64px; }
   h1, h2, h3, h4 { text-wrap: balance; font-family: var(--display); }
-  h2 { font-size: 20px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 21px; font-weight: 600; margin: 0 0 6px; letter-spacing: -.02em; }
   h3 { font-size: 15px; font-weight: 700; }
   a { color: var(--accent); }
   .muted { color: var(--muted); }
   .small { font-size: 13.5px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin: 16px 0; box-shadow: var(--shadow); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin: 16px 0; box-shadow: var(--shadow); }
   .hidden { display: none !important; }
 
   /* header */
   .head-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .masthead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .mark { width: 34px; height: 40px; flex: none; }
-  .logo { font-family: var(--display); font-weight: 800; font-size: 27px; letter-spacing: -.02em; margin: 0; }
-  .logo .g { color: var(--accent); }
+  .mark { width: 34px; height: 34px; flex: none; }
+  .logo { font-family: var(--display); font-weight: 600; font-size: 25px; letter-spacing: -.03em; margin: 0; }
+  .logo .g { background: var(--lime); color: #121410; padding: 0 6px; border-radius: 7px; margin-left: 2px; }
   .tag { font-family: var(--mono); font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
   .lede { color: var(--muted); margin: 10px 0 22px; max-width: 62ch; }
+  .lede strong { display: block; color: var(--text); font: 700 22px/1.25 var(--display); letter-spacing: -.02em; margin-bottom: 4px; }
   .account { color: var(--muted); overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; }
   .account button.link { font-size: 12.5px; margin-left: 8px; }
 
   /* tabs: segmented control */
-  .tabs { display: flex; gap: 4px; padding: 5px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; margin: 0 0 14px; }
-  .tabs button { flex: 1; font-family: var(--display); font-weight: 700; font-size: 14px; border: none; background: none;
-                 color: var(--muted); padding: 10px 6px; border-radius: 8px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  .tabs { display: flex; gap: 4px; padding: 5px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; margin: 0 0 14px; }
+  .tabs button { flex: 1; font-family: var(--display); font-weight: 600; font-size: 14px; border: none; background: none;
+                 color: var(--muted); padding: 10px 6px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+  .tabs button[aria-selected="true"] { background: var(--lime); color: #121410; }
   #upload, #web, #source { margin-top: 0; }
 
   /* drop zones */
-  #drop, #src-drop { border: 1.5px dashed var(--border); border-radius: 12px; background: var(--surface-2); padding: 30px 20px;
+  #drop, #src-drop { border: 1.5px dashed var(--border); border-radius: 16px; background: var(--surface-2); padding: 30px 20px;
                      text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
   #drop:hover, #drop.over, #drop:focus-visible, #src-drop:hover, #src-drop.over, #src-drop:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
   #drop.has-file, #src-drop.has-file { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
@@ -84,11 +95,52 @@
   label strong { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 500; }
   .row { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; padding: 12px 14px; border-radius: 9px; background: var(--warning-bg); font-size: 13.5px; }
   .row input { margin-top: 2px; width: 16px; height: 16px; flex: none; accent-color: var(--accent); }
-  input[type=url], input[type=email], #signin-code, #magic-email {
+  input[type=url], input[type=email], #signin-code, #magic-email, #gh-repo, #gh-base, #gh-folder, #gh-token {
     font: 14px var(--mono); width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--text); margin-top: 6px; min-width: 0; }
-  input[type=url]:focus, input[type=email]:focus, #signin-code:focus, #magic-email:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .error-text { color: var(--critical); }
+  input[type=url]:focus, input[type=email]:focus, #signin-code:focus, #magic-email:focus, #gh-repo:focus, #gh-base:focus, #gh-folder:focus, #gh-token:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
   #signin label { display: block; margin-top: 10px; }
+  /* Sign-in: an illustrated panel and the form side by side */
+  body:has(#signin:not(.hidden)) .lede { display: none; }
+  body:has(#signin:not(.hidden)) main { max-width: 1060px; }
+  #signin:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding: 0; overflow: hidden; margin-top: 20px; }
+  .si-art { position: relative; background: #121617; color: #f1f3ec; padding: 40px 36px; display: flex; flex-direction: column; gap: 22px; overflow: hidden; }
+  .si-art::after { content: ""; position: absolute; width: 340px; height: 340px; right: -120px; bottom: -140px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(168, 242, 107, .35), transparent 65%); animation: si-glow 6s ease-in-out infinite alternate; }
+  @keyframes si-glow { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30px, -20px) scale(1.15); } }
+  .si-art > * { margin: 0; position: relative; z-index: 1; }
+  .si-kicker { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--lime); }
+  .si-big { font: 700 30px/1.15 var(--display); letter-spacing: -.03em; }
+  .si-big span { color: var(--lime); }
+  .si-checks { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .si-checks li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, .06);
+    font-size: 15px; animation: si-row 7.5s ease-in-out infinite; }
+  .si-tick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 800 12px var(--body);
+    background: rgba(255, 255, 255, .12); color: transparent; animation: si-tick 7.5s ease-in-out infinite; }
+  .si-checks li:nth-child(2), .si-checks li:nth-child(2) .si-tick { animation-delay: .9s; }
+  .si-checks li:nth-child(3), .si-checks li:nth-child(3) .si-tick { animation-delay: 1.8s; }
+  .si-checks li:nth-child(4), .si-checks li:nth-child(4) .si-tick { animation-delay: 2.7s; }
+  .si-checks li:nth-child(5), .si-checks li:nth-child(5) .si-tick { animation-delay: 3.6s; }
+  @keyframes si-tick { 0%, 8% { background: rgba(255, 255, 255, .12); color: transparent; transform: scale(1); }
+    12% { transform: scale(1.25); } 16%, 85% { background: var(--lime); color: #121617; transform: scale(1); } 100% { background: rgba(255, 255, 255, .12); color: transparent; } }
+  @keyframes si-row { 0%, 8% { background: rgba(255, 255, 255, .06); } 12%, 20% { background: rgba(168, 242, 107, .16); } 28%, 100% { background: rgba(255, 255, 255, .06); } }
+  .si-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto !important; }
+  .si-chips span { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); color: #d8ddd3; }
+  .si-form { padding: 40px 36px; display: flex; flex-direction: column; justify-content: center; }
+  .si-form h2 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; }
+  .si-form #signin-why { margin: 0 0 22px; }
+  button.google { display: inline-flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 14px 20px; font: 600 16px var(--body);
+    background: var(--card); color: var(--text); border: 1.5px solid var(--border); border-radius: 999px; box-shadow: 0 2px 10px rgba(18, 20, 16, .06); }
+  button.google:hover:not(:disabled) { border-color: var(--text); box-shadow: 0 6px 20px rgba(18, 20, 16, .12); }
+  .g-logo { width: 22px; height: 22px; flex: none; }
+  .si-form .actions { margin: 0; }
+  .si-trust { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; font-size: 14.5px; color: var(--muted); }
+  .si-trust li { display: flex; gap: 10px; align-items: baseline; } .si-trust li > span:first-child { color: var(--accent); font-weight: 800; }
+  .si-links { margin: 24px 0 0; color: var(--faint); } .si-links a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .si-links a:hover { text-decoration: underline; }
+  @media (max-width: 760px) { #signin:not(.hidden) { grid-template-columns: 1fr; } .si-art { padding: 28px 22px; } .si-art .si-checks { display: none; } .si-form { padding: 28px 22px; } }
+  @media (prefers-reduced-motion: reduce) { .si-checks li, .si-tick, .si-art::after { animation: none; } .si-tick { background: var(--lime); color: #121617; } }
   #signin .or { margin: 18px 0 0; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
   #signin .or::before, #signin .or::after { content: ""; height: 1px; background: var(--border); flex: 1; }
   #signin-code { letter-spacing: .3em; max-width: 220px; font-size: 18px; }
@@ -110,22 +162,23 @@
 
   /* buttons */
   .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
-  button, a.button { font: 600 14px var(--body); border-radius: 10px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--border);
+  button, a.button { font: 600 14px var(--body); border-radius: 999px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--border);
                      background: var(--card); color: var(--text); text-decoration: none; display: inline-block; transition: transform .08s, filter .15s; }
-  button.primary, a.button.primary { font-family: var(--display); font-weight: 700; font-size: 15px; background: var(--accent);
-                     color: var(--accent-text); border-color: var(--accent); padding: 12px 24px; }
-  button.primary:hover:not(:disabled), a.button.primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  button.primary, a.button.primary { font-family: var(--display); font-weight: 600; font-size: 15px; background: var(--lime);
+                     color: #121410; border-color: var(--lime); padding: 12px 24px; }
+  button.primary:hover:not(:disabled), a.button.primary:hover { transform: translateY(-1px); background: var(--lime-strong); }
+  button:not(.link):hover:not(:disabled), a.button:hover { transform: translateY(-1px); }
   button:disabled { opacity: .45; cursor: not-allowed; }
   button.link { border: none; background: none; color: var(--accent); padding: 4px 0; font-weight: 600; }
-  button.small { padding: 6px 12px; font-size: 13px; }
+  button.small, a.button.small { padding: 6px 12px; font-size: 13px; }
 
   /* engine switch */
   .engine { border: none; padding: 0; margin: 14px 0 4px; }
   .engine legend { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 6px; }
-  .switch { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; max-width: 100%; }
+  .switch { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; max-width: 100%; }
   .switch input { position: absolute; opacity: 0; pointer-events: none; }
-  .switch label { padding: 8px 14px; cursor: pointer; color: var(--muted); border-radius: 7px; font-family: var(--display); font-weight: 700; font-size: 13.5px; }
-  .switch input:checked + label { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  .switch label { padding: 8px 14px; cursor: pointer; color: var(--muted); border-radius: 999px; font-family: var(--display); font-weight: 600; font-size: 13.5px; }
+  .switch input:checked + label { background: var(--lime); color: #121410; }
   .switch input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
   .switch input:disabled + label { opacity: .45; cursor: not-allowed; }
 
@@ -134,7 +187,9 @@
     border: 2.5px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .bar { height: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; margin: 14px 0; }
-  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transition: width .4s; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--lime-strong), #d4f8b1, var(--lime-strong));
+                background-size: 200% 100%; animation: vg-shimmer 1.6s linear infinite; transition: width .4s; }
+  @keyframes vg-shimmer { to { background-position: -200% 0; } }
   .steps { list-style: none; padding: 0; margin: 12px 0 0; }
   .steps li { padding: 5px 0 5px 28px; position: relative; color: var(--faint); }
   .steps li::before { content: "○"; position: absolute; left: 4px; }
@@ -142,6 +197,11 @@
   .steps li.active::before { content: "◐"; color: var(--accent); }
   .steps li.done { color: var(--muted); }
   .steps li.done::before { content: "✓"; color: var(--accent); }
+  .checking { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+  .checking h4 { margin: 0 0 8px; font-size: 13.5px; }
+  .checking ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font-size: 13.5px; color: var(--muted); }
+  .checking .note { margin: 10px 0 0; }
+  @media (max-width: 560px) { .checking ul { grid-template-columns: 1fr; } }
   #elapsed { font-family: var(--mono); font-size: 12px; }
   .error { border-color: transparent; background: var(--critical-bg); color: var(--critical); }
 
@@ -171,8 +231,129 @@
   .issue.critical { border-left-color: var(--critical); }
   .issue.warning { border-left-color: var(--warning); }
   .issue.smell { border-left-color: var(--smell); }
-  .issue.suggestion { border-left-color: var(--accent); border-style: dashed; }
   .issue h4 { margin: 0 0 6px; font-size: 16.5px; font-weight: 700; }
+  button.tick { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--border); background: var(--card);
+    color: transparent; font: 700 13px var(--body); line-height: 1; }
+  button.tick:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); transform: none; }
+  .done > button.tick { background: var(--accent-bright); border-color: var(--accent-bright); color: #121410; }
+  .progress-bar { height: 8px; border-radius: 999px; background: var(--code-bg); overflow: hidden; }
+  .progress-bar .fill { height: 100%; width: 0; background: var(--accent-bright); border-radius: 999px; transition: width .3s ease; }
+  /* One-page report: verdict and prompt on the left, what to fix on the right; details open in a pop-up. */
+  .op { display: grid; grid-template-columns: minmax(320px, 410px) minmax(0, 1fr); gap: 18px; align-items: stretch; }
+  .op > .card, .op-side > .card { margin: 0; min-height: 0; min-width: 0; }
+  .op > .card { display: flex; flex-direction: column; }
+  .op-side { display: flex; flex-direction: column; gap: 18px; min-height: 0; min-width: 0; }
+  .op-side > .card { margin: 0; }
+  .op-hero { display: flex; flex-direction: column; gap: 16px; }
+  .op-offer { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 12px; row-gap: 10px;
+    padding: 16px 20px; background: linear-gradient(135deg, var(--accent-soft), var(--card)); min-height: 0; overflow: hidden; }
+  .op-offer h3 { margin: 0; font-size: 16px; } .op-offer p { margin: 2px 0 0; }
+  .op-offer .op-offer-ico { font-size: 24px; line-height: 1.2; }
+  .op-offer .button, .op-offer button { grid-column: 2; justify-self: start; }
+  @media (max-height: 800px) { .op-offer p { display: none; } }
+  .op-offer.tight { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding-top: 10px; padding-bottom: 10px; }
+  .op-offer.tight p { display: none; } .op-offer.tight h3 { font-size: 14.5px; }
+  .op-offer.tight .button, .op-offer.tight button { grid-column: 3; grid-row: 1; }
+  .op-group { display: flex; flex-direction: column; gap: 10px; }
+  .op-group > * { margin: 0; }
+  .op-badge { align-self: flex-start; font: 600 12.5px var(--body); border-radius: 999px; padding: 4px 11px; }
+  .op-badge.critical { background: var(--critical-bg); color: var(--critical); } .op-badge.warning { background: var(--warning-bg); color: var(--warning); }
+  .op-badge.smell, .op-badge.fine { background: var(--fine-bg); color: var(--fine); }
+  .op-title { font: 700 26px/1.15 var(--display); letter-spacing: -.01em; }
+  .op-about { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .op-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .op-count { border: 1px solid var(--border); border-top: 3px solid; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+  .op-count .n { font: 800 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .op-count .l { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 6px; }
+  .op-count.critical { border-top-color: var(--critical); } .op-count.critical .n { color: var(--critical); }
+  .op-count.warning { border-top-color: var(--warning); } .op-count.warning .n { color: var(--warning); }
+  .op-count.smell { border-top-color: var(--smell); } .op-count.smell .n { color: var(--smell); }
+  .op-progress { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  button.op-cta { width: 100%; padding: 15px 18px; font-size: 16px; margin-top: 4px; }
+  .op-links { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .op-links .link, .op-links a.link { padding: 8px 0; color: var(--accent); font-weight: 600; text-decoration: none; }
+  .op-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .op-list-head h3 { margin: 0; font-size: 18px; }
+  .op-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .op-row { min-width: 0; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 14px; padding: 6px 6px 6px 12px;
+    background: var(--card); transition: border-color .15s ease, transform .15s ease; }
+  .op-row:hover { border-color: var(--accent); transform: translateX(2px); }
+  .op-row.critical { border-left: 4px solid var(--critical); } .op-row.warning { border-left: 4px solid var(--warning); } .op-row.smell { border-left: 4px solid var(--smell); }
+  .op-row.group { background: var(--code-bg); }
+  button.op-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 10px 6px; text-align: left;
+    font: 600 15px var(--body); color: var(--text); border-radius: 10px; }
+  button.op-open:hover:not(:disabled) { transform: none; }
+  .op-open .t { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .op-open .chev { color: var(--faint); font-size: 20px; line-height: 1; }
+  .op-open .gi { width: 26px; text-align: center; }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; } .dot.critical { background: var(--critical); }
+  .dot.warning { background: var(--warning); } .dot.smell { background: var(--smell); }
+  .op-row.done .t { text-decoration: line-through; color: var(--faint); }
+  .op-empty { text-align: center; padding: 40px 10px; color: var(--muted); } .op-empty-ico { font-size: 40px; }
+  /* Kanban board */
+  .op-board { display: flex; flex-direction: column; }
+  .kb { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 10px; }
+  .kb-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 14px; padding: 10px 8px 8px; background: var(--code-bg);
+    border: 2px dashed transparent; transition: border-color .15s ease, background .15s ease; }
+  .kb-col.critical, .kb-col.you { background: #fbefee; } .kb-col.warning, .kb-col.partly { background: #fbf4e6; }
+  .kb-col.smell, .kb-col.audit, .kb-col.left { background: #eef2f9; } .kb-col.done, .kb-col.we, .kb-col.fixed { background: var(--fine-bg); }
+  .kb-lock, .kb-check { flex: none; width: 22px; text-align: center; font-size: 13px; line-height: 20px; }
+  .kb-check { height: 22px; border-radius: 50%; background: var(--accent-bright); color: #121410; font-weight: 800; font-size: 11px; line-height: 22px; }
+  .kb-card.locked { cursor: pointer; }
+  .kb-cards.sheet-list { gap: 8px; margin-top: 8px; }
+  .locked-box { background: var(--code-bg); border: 1px dashed var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; justify-items: start; }
+  .locked-box p { margin: 0; }
+  .op-count .n .was { font-size: 16px; color: var(--faint); font-weight: 700; }
+  a.button.op-cta { display: block; text-align: center; text-decoration: none; }
+  .kb-col.drop-ok { border-color: var(--accent); }
+  .kb-head { display: flex; align-items: center; gap: 7px; padding: 0 4px 8px; }
+  .kb-head h4 { margin: 0; font: 700 13px var(--body); text-transform: uppercase; letter-spacing: .04em; flex: 1; min-width: 0; }
+  .kb-n { font: 700 12px var(--mono); background: var(--card); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+  .dot.done { background: var(--accent); }
+  .kb-cards { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+  .kb-card { display: flex; gap: 8px; align-items: flex-start; background: var(--card); border-radius: 11px; padding: 9px 8px;
+    box-shadow: 0 1px 2px rgba(18,20,16,.08); border-left: 3px solid var(--border); cursor: grab; transition: transform .15s ease, box-shadow .15s ease; }
+  .kb-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(18,20,16,.1); }
+  .kb-card.critical { border-left-color: var(--critical); } .kb-card.warning { border-left-color: var(--warning); } .kb-card.smell { border-left-color: var(--smell); }
+  .kb-card.dragging { opacity: .4; }
+  .kb-card.done .t { text-decoration: line-through; color: var(--muted); }
+  .kb-card .tick { width: 22px; height: 22px; font-size: 11px; margin-top: 1px; }
+  .kb-card.done > button.tick { background: var(--accent-bright); border-color: var(--accent-bright); color: #121410; }
+  .kb-card.kb-in { animation: kb-pop .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes kb-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  button.kb-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; border: 0; background: none; padding: 0; text-align: left;
+    font: 600 13px/1.35 var(--body); color: var(--text); }
+  button.kb-open:hover:not(:disabled) { transform: none; }
+  .kb-open .t { overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .kb-meta { font: 500 11px var(--mono); color: var(--faint); }
+  .kb-more button.kb-open { align-items: center; padding: 8px; border-radius: 10px; border: 1px dashed var(--border); background: rgba(255,255,255,.6); color: var(--accent); }
+  .kb-empty { text-align: center; color: var(--faint); font-size: 12.5px; padding: 14px 4px; }
+  @media (max-width: 899px) { .kb { grid-template-columns: repeat(var(--cols, 4), minmax(220px, 1fr)); overflow-x: auto; padding-bottom: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .kb-card, .kb-card.kb-in { transition: none; animation: none; } }
+  /* Desktop: wider, without the intro line, so the whole report fits on one screen. */
+  @media (min-width: 900px) and (min-height: 560px) {
+    body:has(#report:not(.hidden) > .op) { overflow: hidden; }
+    body:has(#report:not(.hidden) > .op) main { max-width: 1160px; height: 100dvh; display: flex; flex-direction: column; padding-bottom: 20px; }
+    body:has(#report:not(.hidden) > .op) .lede { display: none; }
+    main > #report:not(.hidden):has(> .op) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #report > .op { flex: 1; min-height: 0; }
+    .op > .card, .op-side > .card { overflow: hidden; }
+    .op-board .kb-cards { overflow: hidden; }
+  }
+  @media (max-width: 899px) { .op { grid-template-columns: 1fr; } }
+  /* Pop-ups */
+  dialog.sheet { width: min(620px, calc(100vw - 32px)); max-height: min(86dvh, 760px); border: 1px solid var(--border); border-radius: 20px;
+    padding: 22px 22px 18px; background: var(--card); color: var(--text); box-shadow: 0 30px 80px rgba(18, 20, 16, .25); overflow: auto; }
+  dialog.sheet::backdrop { background: rgba(18, 20, 16, .45); backdrop-filter: blur(3px); }
+  dialog.sheet[open] { animation: sheet-in .22s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+  dialog.sheet h3 { margin: 6px 40px 10px 0; font: 700 21px/1.25 var(--display); }
+  dialog.sheet h4 { margin: 14px 0 4px; }
+  .sheet-close { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+  .sheet-top { display: flex; align-items: center; gap: 10px; }
+  .sheet-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  details.dev { margin-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { .progress-bar .fill, dialog.sheet[open], .op-row { animation: none; transition: none; } }
   .issue p { margin: 6px 0; }
   .sev { font: 600 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
   .sev.critical { background: var(--critical-bg); color: var(--critical); }
@@ -188,7 +369,6 @@
   details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; font-weight: 600; margin-top: 8px; }
   ul.plain, ol.plain { margin: 6px 0; padding-left: 20px; }
   ul.plain li, ol.plain li { margin: 3px 0; }
-  .review { font-size: 13.5px; border-radius: 8px; padding: 8px 12px; margin: 8px 0; background: var(--smell-bg); }
   .banner { border-color: transparent; background: var(--warning-bg); }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -233,10 +413,10 @@
   <header>
     <div class="head-row">
       <a class="masthead" id="home-link" href="/" style="text-decoration:none;color:inherit" aria-label="VibeGuard home">
-        <svg class="mark" viewBox="0 0 34 40" fill="none" aria-hidden="true">
-          <path d="M17 2 31 7v13c0 9-6 15-14 18C9 35 3 29 3 20V7z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
-          <text x="17" y="19" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="var(--accent)">{/}</text>
-          <path d="m11 25 4 4 8-8" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <svg class="mark vg-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="16" fill="#a8f26b"/>
+          <path d="M16 6.2 24.2 9.3v6.3c0 5.1-3.5 8.8-8.2 10.6-4.7-1.8-8.2-5.5-8.2-10.6V9.3z" fill="#121410"/>
+          <path class="tick" d="m12 16.1 2.8 2.8 5.3-5.5" fill="none" stroke="#a8f26b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <h1 class="logo">Vibe<span class="g">Guard</span></h1>
         <span class="tag">scan · explain · fix</span>
@@ -248,16 +428,29 @@
       </div>
       </div>
     </div>
-    <p class="lede">Point VibeGuard at an app or website you built and own. It finds the security holes, bugs and code
-      smells that AI coding tools leave behind, explains each one in plain English, and can fix them in your code.</p>
+    <p class="lede"><strong>Built it with AI? Make sure it's safe to ship.</strong>
+      <span>Drop in your app, website or code. We find the holes AI left behind, explain them in plain words, and fix them for you. Only scan what's yours.</span></p>
   </header>
 
   <!-- 0. sign in -->
   <section id="signin" class="card hidden">
-    <h2>Sign in to scan</h2>
-    <p class="muted small" id="signin-why">Free scans are counted per person, so we need a verified email. No password needed.</p>
+    <div class="si-art" aria-hidden="true">
+      <p class="si-kicker">VibeGuard</p>
+      <p class="si-big">Find what's risky in your app <span>before your users do.</span></p>
+      <ul class="si-checks">
+        <li><span class="si-tick">✓</span>Leaked keys and passwords</li>
+        <li><span class="si-tick">✓</span>Data sent without encryption</li>
+        <li><span class="si-tick">✓</span>Open data anyone can read</li>
+        <li><span class="si-tick">✓</span>Code that can be tricked</li>
+        <li><span class="si-tick">✓</span>Risky libraries</li>
+      </ul>
+      <div class="si-chips"><span>📱 Android</span><span>🍏 iPhone</span><span>🌐 Website</span><span>🧩 Source code</span></div>
+    </div>
+    <div class="si-form">
+    <h2>Sign in to start your free scan</h2>
+    <p class="muted" id="signin-why">Free scans are counted per person, so we need a verified email. No password needed.</p>
     <div id="signin-supabase" class="hidden">
-      <div class="actions"><button class="primary google" id="google-signin" type="button">Continue with Google</button></div>
+      <div class="actions"><button class="google" id="google-signin" type="button"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button></div>
       <form id="magic-form" class="hidden">
         <p class="or muted small">or get a sign-in link by email</p>
         <label for="magic-email"><strong>Email</strong></label>
@@ -288,28 +481,35 @@
       </div>
     </form>
     </div>
+    <ul class="si-trust">
+      <li><span>✓</span><span id="si-free">A free scan, no card needed</span></li>
+      <li><span>✓</span><span>No password: you sign in with your account</span></li>
+      <li><span>✓</span><span>Only you can see your results</span></li>
+    </ul>
+    <p class="si-links small"><a href="/app#example" id="si-example">See an example report first</a> · <a href="/">Back to home</a> · <a href="/privacy">Privacy</a></p>
+    </div>
   </section>
 
   <div class="tabs" role="tablist">
-    <button id="tab-apk" role="tab" aria-selected="true" aria-controls="upload">Android app</button>
+    <button id="tab-apk" role="tab" aria-selected="true" aria-controls="upload">Mobile app</button>
     <button id="tab-web" role="tab" aria-selected="false" aria-controls="web">Website</button>
     <button id="tab-src" role="tab" aria-selected="false" aria-controls="source">Fix my code</button>
   </div>
 
   <!-- 1. upload -->
   <section id="upload" class="card">
-    <div id="drop" tabindex="0" role="button" aria-label="Choose an APK file">
+    <div id="drop" tabindex="0" role="button" aria-label="Choose an app file">
       <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-      <strong id="drop-title">Drop your .apk file here</strong>
+      <strong id="drop-title">Drop your .apk or .ipa file here</strong>
       <span id="drop-sub" class="muted">or click to choose one (up to <span id="max-mb">150</span> MB)</span>
-      <input id="file" type="file" accept=".apk,application/vnd.android.package-archive" hidden>
+      <input id="file" type="file" accept=".apk,.ipa,application/vnd.android.package-archive" hidden>
     </div>
 
     <label class="row">
       <input id="authorized" type="checkbox">
       <span>I own this app, or I have permission to test it.</span>
     </label>
-    <p class="muted small">Free: see how many problems your app has and what they are. The $9 report shows where each one is and how to fix it.</p>
+    <p class="muted small">Free: see how many problems your app has and what they are. The $29 Quick-Scan &amp; Report shows where each one is and how to fix it.</p>
     <fieldset class="engine">
       <legend>Decompiler</legend>
       <div class="switch" role="radiogroup">
@@ -356,7 +556,7 @@
       <input id="web-authorized" type="checkbox">
       <span>I own this website, or I have permission to test it.</span>
     </label>
-    <p class="muted small">Free: see how many problems your site has and what they are. The $9 report shows where each one is and how to fix it.</p>
+    <p class="muted small">Free: see how many problems your site has and what they are. The $29 Quick-Scan &amp; Report shows where each one is and how to fix it.</p>
     <div class="actions">
       <button id="web-scan" class="primary" disabled>Scan website</button>
       <button id="web-verify" class="small">How do I prove I own it?</button>
@@ -372,7 +572,7 @@
       <span id="src-drop-sub" class="muted">or click to choose one (up to 50 MB, leave out build folders). Signing keys and local secret files are dropped automatically.</span>
       <input id="src-file" type="file" accept=".zip,application/zip" hidden>
     </div>
-    <p class="muted small">We scan your source code with the same rules as the app and website scans. For $50 we fix every critical
+    <p class="muted small">We scan your source code with the same rules as the app and website scans. For $99 we fix every critical
       issue and warning, and keep a fix only when a re-scan proves the problem is gone. Works for Android apps
       (Java, Kotlin, AndroidManifest.xml) and web apps (JavaScript, TypeScript, React, Next.js).</p>
     <label class="row">
@@ -391,6 +591,11 @@
     <p class="muted small" id="progress-sub">Keep this tab open until the report appears.</p>
     <div class="bar"><div id="bar"></div></div>
     <ul class="steps" id="steps"></ul>
+    <div class="checking hidden" id="checking">
+      <h4>What we're checking</h4>
+      <ul id="checking-list"></ul>
+      <p class="muted small note">Every check and its result is listed at the end of your report.</p>
+    </div>
     <p class="muted small" id="elapsed"></p>
     <div class="actions hidden" id="cancel-row">
       <button class="small" id="cancel-scan" type="button">Cancel scan</button>
@@ -420,6 +625,8 @@
     ["smell", "Smell", "Clean up when you can", "🟡"],
   ];
   let selectedFile = null, lastResponse = null, timer = null;
+  // The landing site's copy of this page (deploy/make_vercel_site.py) has no server: it only shows the example.
+  const EXAMPLE_ONLY = !!(window.VG_SITE && window.VG_SITE.exampleOnly);
 
   // ---------------------------------------------------------------- tiny DOM helper
   // All report content comes from an untrusted APK, so it is only ever inserted as text.
@@ -447,6 +654,212 @@
     catch { toast("Couldn't copy - select the text instead"); }
   }
 
+  // The downloaded report, laid out like a SonarQube project page: quality gate, A-E ratings, measures, an issue list
+  // with severity and type filters, the files with most issues and the OWASP categories. The filters are plain CSS
+  // (radio buttons), so the file runs no scripts at all; everything in it is inserted as text.
+  const SONAR_TYPES = { secret: ["vuln", "Vulnerability"], security: ["vuln", "Vulnerability"],
+                        dependency: ["lib", "Vulnerable library"], bug: ["bug", "Bug"], smell: ["smell", "Code smell"] };
+  const RATING = { critical: "E", warning: "C", smell: "B" };  // worst severity found -> rating; none -> A
+  function rating(issues) {
+    for (const sev of ["critical", "warning", "smell"]) if (issues.some((i) => i.severity === sev)) return RATING[sev];
+    return "A";
+  }
+  function maintainability(places) { return places <= 5 ? "A" : places <= 10 ? "B" : places <= 20 ? "C" : places <= 50 ? "D" : "E"; }
+
+  function htmlReport(r) {
+    const name = r.app.package_name, c = r.counts, s = r.scan;
+    const all = GROUPS.flatMap(([key]) => r.issues[key] || []);
+    const typeOf = (i) => SONAR_TYPES[i.kind] || SONAR_TYPES.smell;
+    const places = (xs) => xs.reduce((n, i) => n + (i.occurrences || 1), 0);
+    const security = all.filter((i) => ["vuln", "lib"].includes(typeOf(i)[0])), bugs = all.filter((i) => typeOf(i)[0] === "bug"),
+          smells = all.filter((i) => typeOf(i)[0] === "smell");
+    const passed = !c.critical && !c.warning;
+    const files = new Map();
+    for (const i of all) for (const loc of [...i.locations.map((l) => `${l.file}:${l.line}`), ...(i.more_locations || [])]) {
+      const f = loc.replace(/^sources\//, "").replace(/:\d+$/, "");
+      const e = files.get(f) || { critical: 0, warning: 0, smell: 0, total: 0 };
+      e[i.severity] += 1; e.total += 1; files.set(f, e);
+    }
+    const topFiles = [...files.entries()].sort((a, b) => b[1].critical - a[1].critical || b[1].warning - a[1].warning || b[1].total - a[1].total).slice(0, 12);
+    const made = new Date().toLocaleString(window.VG ? VG.lang() : "en", { dateStyle: "medium", timeStyle: "short" });
+
+    const ratingCard = (title, letter, line, hint) => el("div", { class: "rc" },
+      el("div", { class: `grade g${letter}` }, letter),
+      el("div", {}, el("div", { class: "rc-t" }, title), el("div", { class: "rc-l" }, line), el("div", { class: "rc-h" }, hint)));
+    // one text node per part, so each can be translated
+    const sevLine = (xs) => xs.length ? ["critical", "warning", "smell"].map((k) => [k, xs.filter((i) => i.severity === k).length])
+      .filter(([, n]) => n).flatMap(([k, n], j) => [j ? " · " : null,
+        el("span", {}, `${n} ${{ critical: "critical", warning: n === 1 ? "warning" : "warnings", smell: n === 1 ? "smell" : "smells" }[k]}`)]) : "No issues";
+    const measure = (n, label) => el("div", { class: "ms" }, el("div", { class: "ms-n" }, String(n)), el("div", { class: "ms-l" }, label));
+
+    const facet = (group, value, label, n) => el("label", { for: `f-${group}-${value}`, class: "fc" },
+      el("span", {}, label), el("span", { class: "fc-n" }, String(n)));
+    const issueRow = (i) => {
+      const [t, tLabel] = typeOf(i);
+      const locs = [...i.locations.map((l) => `${l.file.replace(/^sources\//, "")}:${l.line}${l.in ? ` (${l.in})` : ""}${l.detail ? ` - ${l.detail}` : ""}`),
+                    ...(i.more_locations || []).map((l) => l.replace(/^sources\//, ""))];
+      const extra = i.occurrences - locs.length;
+      return el("details", { class: `is sev-${i.severity} type-${t}` },
+        el("summary", {},
+          el("span", { class: `sv ${i.severity}` }, SEV_LABEL[i.severity]),
+          el("span", { class: "is-main" }, el("span", { class: "is-t" }, i.title),
+            el("span", { class: "is-m" }, el("span", {}, tLabel), locs[0] ? ` · ${locs[0].split(" ")[0]}` : "",
+              i.occurrences > 1 ? [" · ", el("span", {}, `${i.occurrences} places`)] : null,
+              ` · ${[i.standard.owasp_top10 ? i.standard.owasp_top10.split(" ")[0] : null, i.standard.cwe].filter(Boolean).join(" · ")}`)),
+          el("span", { class: "is-r" }, i.policy_rule || i.rule_id)),
+        el("div", { class: "is-b" },
+          el("p", {}, i.explanation),
+          i.fix ? el("div", { class: "fx" }, el("b", {}, "How to fix"), el("p", {}, i.fix)) : null,
+          i.secret_preview ? el("p", { class: "mono" }, `Secret (shortened): ${i.secret_preview}`) : null,
+          locs.length ? el("div", {}, el("b", {}, "Where"), el("ul", { class: "mono" }, locs.map((l) => el("li", {}, l)),
+            extra > 0 ? el("li", {}, `and ${extra} more place${extra === 1 ? "" : "s"}`) : null)) : null,
+          el("p", { class: "is-std" }, [i.standard.control, i.standard.cwe, i.standard.owasp_top10, i.standard.owasp_mobile, `found by ${i.found_by}`].filter(Boolean).join(" · "))));
+    };
+    const types = [["vuln", "Vulnerability"], ["lib", "Vulnerable library"], ["bug", "Bug"], ["smell", "Code smell"]];
+    const owasp = ((r.coverage || {}).owasp_top10 || []).filter((o) => o.issues);
+
+    const doc = el("div", { class: "page" },
+      el("header", { class: "top" },
+        el("div", { class: "top-in" },
+          el("div", { class: "brand" }, el("span", { class: "logo" }, "✓"), el("b", {}, "VibeGuard")),
+          el("div", { class: "proj" }, el("div", { class: "proj-n" }, name), el("div", { class: "proj-s" }, r.app.one_liner)),
+          el("div", { class: "when" }, el("span", {}, "Report saved"), ` ${made}`)),
+        el("nav", { class: "tabs" }, el("a", { href: "#overview" }, "Overview"), el("a", { href: "#issues" }, `Issues (${all.length})`),
+          el("a", { href: "#files" }, "Files"), owasp.length ? el("a", { href: "#security" }, "Security categories") : null)),
+      el("main", {},
+        el("section", { id: "overview" },
+          el("div", { class: `gate ${passed ? "ok" : "fail"}` },
+            el("div", { class: "gate-l" }, "Quality gate"),
+            el("div", { class: "gate-v" }, passed ? "Passed" : "Failed"),
+            el("div", { class: "gate-d" }, passed ? "No critical issues or warnings." : `${c.critical} critical · ${c.warning} warnings must be fixed before you release.`)),
+          el("div", { class: "ratings" },
+            ratingCard("Security", rating(security), sevLine(security), "Vulnerabilities, leaked keys and vulnerable libraries"),
+            ratingCard("Reliability", rating(bugs), sevLine(bugs), "Bugs that can crash the app or lose data"),
+            ratingCard("Maintainability", maintainability(places(smells)), `${places(smells)} code smell place${places(smells) === 1 ? "" : "s"}`, "Code that makes future bugs more likely")),
+          el("div", { class: "measures" },
+            measure(all.length, "Issues"), measure(places(all), "Places in the code"), measure(files.size, "Files affected"),
+            measure(c.critical, "Critical"), measure(c.warning, "Warnings"), measure(c.smell, "Smells"))),
+        el("section", { id: "issues" },
+          el("h2", {}, "Issues"),
+          // the filters: radio buttons before the list, shown as the facets on the left
+          ...[["sev", ["all", "critical", "warning", "smell"]], ["type", ["all", ...types.map(([k]) => k)]]].flatMap(([g, vals]) =>
+            vals.map((v) => el("input", Object.assign({ type: "radio", name: g, id: `f-${g}-${v}`, class: "flt" }, v === "all" ? { checked: "" } : {})))),
+          el("div", { class: "is-layout" },
+            el("aside", { class: "facets" },
+              el("div", { class: "fg" }, el("div", { class: "fg-t" }, "Severity"), facet("sev", "all", "All", all.length),
+                ...["critical", "warning", "smell"].map((k) => facet("sev", k, SEV_LABEL[k], all.filter((i) => i.severity === k).length))),
+              el("div", { class: "fg" }, el("div", { class: "fg-t" }, "Type"), facet("type", "all", "All", all.length),
+                ...types.map(([k, label]) => facet("type", k, label, all.filter((i) => typeOf(i)[0] === k).length)))),
+            el("div", { class: "is-list" }, all.length ? all.map(issueRow) : el("p", { class: "empty" }, "No issues found.")))),
+        topFiles.length ? el("section", { id: "files" },
+          el("h2", {}, "Files with the most issues"),
+          el("table", {}, el("thead", {}, el("tr", {}, ["File", "Critical", "Warnings", "Smells", "Total"].map((h) => el("th", {}, h)))),
+            el("tbody", {}, topFiles.map(([f, e]) => el("tr", {}, el("td", { class: "mono" }, f),
+              ...["critical", "warning", "smell", "total"].map((k) => el("td", { class: e[k] && k !== "total" ? `num ${k}` : "num" }, String(e[k])))))))) : null,
+        owasp.length ? el("section", { id: "security" },
+          el("h2", {}, "Security categories (OWASP Top 10:2025)"),
+          el("table", {}, el("thead", {}, el("tr", {}, ["Category", "Issues", "Checks"].map((h) => el("th", {}, h)))),
+            el("tbody", {}, owasp.map((o) => el("tr", {}, el("td", {}, `${o.id} ${o.name}`), el("td", { class: "num critical" }, String(o.issues)), el("td", { class: "num" }, String(o.checks))))))) : null,
+        el("footer", {},
+          el("p", {}, `Result fingerprint ${r.result_fingerprint} · severity policy ${s.policy_version} · the same ${r.target === "web" ? "site" : "app"} always gives the same issues and fingerprint`),
+          el("p", {}, "Ratings: A no issues · B only smells · C warnings · E critical issues. Maintainability is rated by the number of code smell places (A up to 5, B up to 10, C up to 20, D up to 50, E more)."),
+          el("p", {}, r.disclaimer))));
+
+    if (window.VG && VG.lang() !== "en") {  // the same language as the page
+      const it = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+      for (let n = it.nextNode(); n; n = it.nextNode()) {
+        const t = n.nodeValue.trim();
+        if (t) n.nodeValue = n.nodeValue.replace(t, VG.translate(t));
+      }
+    }
+    const esc = (t) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    const tr = (x) => (window.VG ? VG.translate(x) : x);
+    const filterCss = ["critical", "warning", "smell"].map((k) => `#f-sev-${k}:checked ~ .is-layout .is:not(.sev-${k})`)
+      .concat(types.map(([k]) => `#f-type-${k}:checked ~ .is-layout .is:not(.type-${k})`)).join(",\n") + " { display: none; }\n" +
+      ["sev", "type"].flatMap((g) => (g === "sev" ? ["all", "critical", "warning", "smell"] : ["all", ...types.map(([k]) => k)])
+        .map((v) => `#f-${g}-${v}:checked ~ .is-layout label[for="f-${g}-${v}"]`)).join(",\n") + " { background: #e6efff; color: #0b3f99; font-weight: 600; }\n";
+    return `<!doctype html>
+<html lang="${esc(window.VG ? VG.lang() : "en")}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>${esc(tr("VibeGuard report"))} · ${esc(name)}</title>
+<style>${SONAR_CSS}
+${filterCss}</style>
+</head>
+<body>
+${doc.outerHTML}
+</body>
+</html>
+`;
+  }
+
+  const SONAR_CSS = `
+  :root { --ink: #1d2533; --muted: #5b6573; --line: #e1e5eb; --bg: #f4f6f8; --card: #fff; --blue: #236ade;
+    --crit: #c2322b; --crit-bg: #fde7e5; --warn: #b26c00; --warn-bg: #fff1d6; --smell: #3c5a93; --smell-bg: #e5ebf6; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  .mono, .is-std, .is-r { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .top { background: #1f2a3c; color: #fff; }
+  .top-in { max-width: 1180px; margin: 0 auto; padding: 16px 20px 10px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .logo { width: 26px; height: 26px; border-radius: 50%; background: #a8f26b; color: #121410; display: grid; place-items: center; font-weight: 800; }
+  .proj { flex: 1; min-width: 220px; border-left: 1px solid rgba(255,255,255,.2); padding-left: 18px; }
+  .proj-n { font-weight: 700; font-size: 17px; } .proj-s { color: #c4ccd8; font-size: 13px; }
+  .when { color: #c4ccd8; font-size: 12.5px; }
+  .tabs { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 22px; flex-wrap: wrap; }
+  .tabs a { color: #dfe5ee; text-decoration: none; padding: 10px 0; border-bottom: 3px solid transparent; font-weight: 600; font-size: 13.5px; }
+  .tabs a:hover { border-bottom-color: #4b9fff; color: #fff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 40px; }
+  section { margin-bottom: 28px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  .gate { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; align-items: center; border-radius: 6px; padding: 14px 20px; color: #fff; margin-bottom: 16px; }
+  .gate.fail { background: #d02f3a; } .gate.ok { background: #00aa00; }
+  .gate-l { grid-row: span 2; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; opacity: .9; border-right: 1px solid rgba(255,255,255,.4); padding-right: 18px; }
+  .gate-v { font-size: 24px; font-weight: 700; } .gate-d { font-size: 13.5px; opacity: .95; }
+  .ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .rc { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; gap: 14px; align-items: center; }
+  .grade { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 800; }
+  .gA { background: #00aa00; } .gB { background: #b0d513; } .gC { background: #eabe06; } .gD { background: #ed7d20; } .gE { background: #d02f3a; }
+  .rc-t { font-weight: 700; font-size: 15px; } .rc-l { font-size: 13.5px; } .rc-h { color: var(--muted); font-size: 12px; }
+  .measures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .ms { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .ms-n { font-size: 24px; font-weight: 700; color: var(--blue); } .ms-l { color: var(--muted); font-size: 12.5px; }
+  .flt { position: absolute; opacity: 0; pointer-events: none; }
+  .is-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .facets { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; position: sticky; top: 10px; }
+  .fg + .fg { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+  .fg-t { font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 4px 8px; }
+  .fc { display: flex; justify-content: space-between; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+  .fc:hover { background: #f0f3f7; } .fc-n { color: var(--muted); }
+  .is-list { display: grid; gap: 8px; }
+  details.is { background: var(--card); border: 1px solid var(--line); border-radius: 6px; border-left: 4px solid var(--line); }
+  details.is.sev-critical { border-left-color: var(--crit); } details.is.sev-warning { border-left-color: var(--warn); } details.is.sev-smell { border-left-color: var(--smell); }
+  details.is > summary { list-style: none; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; cursor: pointer; }
+  details.is > summary::-webkit-details-marker { display: none; }
+  details.is[open] > summary { border-bottom: 1px solid var(--line); }
+  .sv { flex: none; font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; margin-top: 2px; }
+  .sv.critical { background: var(--crit-bg); color: var(--crit); } .sv.warning { background: var(--warn-bg); color: var(--warn); } .sv.smell { background: var(--smell-bg); color: var(--smell); }
+  .is-main { flex: 1; min-width: 0; } .is-t { display: block; font-weight: 600; color: var(--blue); }
+  .is-m { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .is-r { flex: none; color: var(--muted); font-size: 11.5px; background: #f0f3f7; border-radius: 3px; padding: 2px 6px; }
+  .is-b { padding: 4px 18px 14px; } .is-b p { margin: 8px 0; }
+  .fx { background: #eef6e8; border: 1px solid #cfe7bf; border-radius: 4px; padding: 8px 12px; margin: 10px 0; } .fx p { margin: 4px 0 0; }
+  .is-b ul { margin: 4px 0 8px; padding-left: 18px; font-size: 12.5px; }
+  .is-std { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .empty { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { background: #f0f3f7; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.mono { font-size: 12.5px; overflow-wrap: anywhere; } td.num { text-align: right; width: 90px; } th:not(:first-child) { text-align: right; }
+  td.num.critical { color: var(--crit); font-weight: 700; } td.num.warning { color: var(--warn); font-weight: 700; } td.num.smell { color: var(--smell); font-weight: 700; }
+  footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  footer p { margin: 4px 0; }
+  @media (max-width: 860px) { .ratings { grid-template-columns: 1fr; } .measures { grid-template-columns: repeat(3, 1fr); } .is-layout { grid-template-columns: 1fr; } .facets { position: static; } }
+  @media print { .top { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .facets, .tabs { display: none; } details.is > .is-b { display: block; } }
+  `;
+
   function download(name, text, type) {
     const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
     document.body.append(a); a.click(); a.remove();
@@ -462,6 +875,7 @@
       section = section.filter((id) => !FORMS.includes(id)).concat("signin");
     }
     for (const id of ["signin", ...FORMS, "progress", "error", "report"]) $(id).classList.toggle("hidden", !section.includes(id));
+    if (section.includes("report")) countUp($("report"));
     document.querySelector(".tabs").classList.toggle("hidden", !section.some((id) => FORMS.includes(id)));
   }
 
@@ -545,10 +959,29 @@
     web: [["0", "Checking the website's security settings"], ["3", "Loading the page and capturing its code"],
           ["12", "Scanning the code for security problems"], ["18", "Writing plain-English explanations", true]],
   };
+  // The groups of checks a scan runs, in plain words (the full list with results is in the report's certificate).
+  // Shown as "what we're checking", not ticked off: the scanners run together and report at the end.
+  const CHECKING = {
+    apk: ["🔑 Leaked keys and passwords", "🔒 Encrypted connections", "⚙️ Unsafe app settings",
+          "💉 Code that can be tricked (injection)", "👤 Logins and access", "📦 Libraries with known security holes",
+          "✍️ The app's signature", "🧹 Code quality"],
+    web: ["🔑 Leaked keys in the page's code", "🔒 HTTPS and security headers", "📂 Files that shouldn't be public",
+          "💉 Code that can be tricked (injection)", "👤 Logins, cookies and access", "🌐 Which websites can read your data",
+          "📦 Libraries with known security holes", "🕵️ Tracking and privacy"],
+    source: ["🔑 Leaked keys and passwords", "💉 Code that can be tricked (injection)", "👤 Logins and access",
+             "🖥️ Server code (API routes, Python)", "📦 Libraries: known holes, made-up and brand-new packages",
+             "⚙️ App settings (Android manifest)", "🧹 Code quality"],
+  };
+  function setChecking(kind) {
+    const groups = CHECKING[kind];
+    $("checking").classList.toggle("hidden", !groups);
+    if (groups) $("checking-list").replaceChildren(...groups.map((g) => el("li", {}, g)));
+  }
   function setSteps(kind, useAi) {
     const steps = kind === "apk" ? apkSteps() : STEPS[kind];
     $("steps").replaceChildren(...steps.filter((s) => useAi || !s[2]).map(([at, text, ai]) =>
       el("li", ai ? { "data-at": at, "data-ai": "" } : { "data-at": at }, text)));
+    setChecking(kind);
   }
   function refreshWebButton() { $("web-scan").disabled = !($("web-url").value.trim() && $("web-authorized").checked); }
   $("web-url").addEventListener("input", refreshWebButton);
@@ -628,7 +1061,7 @@
 
   function pick(file) {
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".apk")) { toast("Please choose a file ending in .apk"); return; }
+    if (!/\.(apk|ipa)$/i.test(file.name)) { toast("Please choose a file ending in .apk (Android) or .ipa (iPhone)"); return; }
     if (file.size > maxUploadMb * 1048576) { toast(`This file is ${(file.size / 1048576).toFixed(0)} MB. The limit is ${maxUploadMb} MB.`); return; }
     selectedFile = file;
     drop.classList.add("has-file");
@@ -650,9 +1083,10 @@
     } catch { showError("The example report couldn't be loaded."); }
   }
   $("example").addEventListener("click", loadExample);
+  $("si-example").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "/app#example"); loadExample(); });
   let showingExample = false;
   window.addEventListener("vg-lang", () => { if (showingExample && !$("report").classList.contains("hidden")) loadExample(); });
-  if (location.hash === "#example") loadExample();  // handy direct link for demos
+  if (location.hash === "#example" || EXAMPLE_ONLY) loadExample();  // handy direct link for demos
   $("error-back").addEventListener("click", () => show(["upload"]));
 
   // ---------------------------------------------------------------- scanning
@@ -878,6 +1312,7 @@
   let maxUploadMb = 150;
   function showLimits(l) {
     if (!l || l.enabled === false) return;
+    if (l.free_scans_per_day && $("si-free")) $("si-free").textContent = `${l.free_scans_per_day} free scans a day, no card needed`;
     if (l.max_upload_mb) { maxUploadMb = l.max_upload_mb; $("max-mb").textContent = maxUploadMb; }
     if (l.left_today === undefined) return;  // not signed in yet
     if (l.unlimited) {
@@ -893,6 +1328,7 @@
   const refreshLimits = () => fetch("/limits").then((r) => r.json()).then(showLimits).catch(() => {});
   // Who is signed in decides whether the upload form or the sign-in form is shown.
   const ready = (async () => {
+    if (EXAMPLE_ONLY) return;
     try {
       const [l, m, cfg] = await Promise.all(["/limits", "/auth/me", "/auth/config"].map((u) => fetch(u).then((r) => r.json())));
       authRequired = l.enabled !== false;
@@ -941,6 +1377,7 @@
     $("progress-title").textContent = deep ? "Your deep scan is still running" : "Your scan is still running";
     $("progress-sub").textContent = "You can leave this page or switch apps. The report opens here when it's done.";
     $("steps").replaceChildren(el("li", { class: "active" }, `${deep ? "VibeGuard deep engine" : "Scanning"}: ${info.name}`));
+    setChecking(info.kind);
     const tick = () => {
       const secs = (Date.now() - startedAt) / 1000;
       $("bar").style.width = `${10 + 85 * (1 - Math.exp(-secs / (expected / 2)))}%`;
@@ -981,17 +1418,23 @@
 
   // ---------------------------------------------------------------- Bug fixing: preview, progress, result
   function planCards(body, kind) {
-    // For an app or website scan the $50 plan needs the source code, so its button opens the upload tab.
+    // For an app or website scan the fixing plans need the source code, so their buttons open the upload tab.
     const plans = (body.plans || []).filter((p) => kind === "source" ? p.id !== "report" : true);
+    // The audit costs more for an Android project; on an uploaded project the price is known, elsewhere it's a range.
+    const cov = (body.report && body.report.coverage) || {};
+    const android = !!(cov.java_files || cov.kotlin_files || (cov.manifests || []).length);
+    const price = (p) => !p.price_android_cents ? money(p.price_cents, p.currency)
+      : kind === "source" ? money(android ? p.price_android_cents : p.price_cents, p.currency)
+      : `${money(p.price_cents, p.currency)}–${money(p.price_android_cents, p.currency)}`;
     return el("div", { class: "plans" }, ...plans.map((p) => {
       const forThis = p.needs === kind;
       let button;
       if (!p.available) button = el("button", { disabled: "" }, "Coming soon");
       else if (forThis) button = el("button", { class: "primary", onclick: (e) => checkout(body.report_id, p.id, e.target) },
-        `${{ fix: "Fix it", improve: "Improve it" }[p.id] || "Unlock"} for ${money(p.price_cents, p.currency)}`);
+        `${{ fix: "Fix it", improve: "Get the audit" }[p.id] || "Unlock"} for ${price(p)}`);
       else button = el("button", { onclick: () => { history.replaceState(null, "", "/app"); setMode("src"); window.scrollTo(0, 0); } }, "Upload your source code");
       return el("div", { class: `card plan${forThis && p.available ? " featured" : ""}` },
-        el("h3", {}, p.name), el("p", { class: "price" }, money(p.price_cents, p.currency)), el("p", { class: "small" }, p.includes), button);
+        el("h3", {}, p.name), el("p", { class: "price" }, price(p)), el("p", { class: "small" }, p.includes), button);
     }));
   }
 
@@ -1002,62 +1445,12 @@
     if (cov.java_files) parts.push(plural(cov.java_files, "Java file"));
     if (cov.kotlin_files) parts.push(plural(cov.kotlin_files, "Kotlin file"));
     if (cov.web_files) parts.push(plural(cov.web_files, "JavaScript/TypeScript file"));
+    if (cov.python_files) parts.push(plural(cov.python_files, "Python file"));
     if (cov.manifests.length) parts.push(`${cov.manifests.length} AndroidManifest.xml`);
+    if (cov.libraries) parts.push(cov.libraries === 1 ? "1 library" : `${cov.libraries} libraries`);
     const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : (parts[0] || "no code files");
     return `Checked ${list}` +
       (skipped.length ? `. Not checked: ${plural(skipped.length, "build script")} (.kts).` : ".");
-  }
-
-  function renderSourcePreview(body) {
-    lastResponse = body;
-    const r = body.report, c = r.counts, root = $("report");
-    const total = c.critical + c.warning + c.smell;
-    root.replaceChildren();
-    root.append(el("div", { class: "card" },
-      el("p", { class: "muted small" }, `Free source scan · ${r.project}`),
-      body.reused ? el("p", { class: "reused" }, "You scanned this exact project before, so this is the saved result. No free scan was used.") : null,
-      el("h2", {}, total ? `We found ${total} problem${total === 1 ? "" : "s"} in your code` : "No problems found in your code"),
-      el("div", { class: "glance" },
-        tile("critical", c.critical, "Critical"), tile("warning", c.warning, "Warnings"), tile("smell", c.smell, "Code smells")),
-      el("p", {}, r.fixable_issues
-        ? `Bug fixing would work on ${r.fixable_issues} issue${r.fixable_issues === 1 ? "" : "s"} (${r.fixable_occurrences} place${r.fixable_occurrences === 1 ? "" : "s"}) and keep only fixes a re-scan proves.`
-        : "There are no critical issues or warnings to fix."),
-      r.manual_actions ? el("p", { class: "small" }, `${r.manual_actions} leaked key${r.manual_actions === 1 ? "" : "s"} must be revoked by you; we explain how.`) : null,
-      el("p", { class: "meta" }, `Result fingerprint ${r.result_fingerprint} · ${coverageNote(r.coverage)}`),
-      (r.coverage.sensitive_files_left_out || []).length ? el("p", { class: "reused" },
-        `For your safety we did not keep ${r.coverage.sensitive_files_left_out.length} secret file` +
-        `${r.coverage.sensitive_files_left_out.length === 1 ? "" : "s"} from the zip (signing keys, local settings): ` +
-        r.coverage.sensitive_files_left_out.join(", ")) : null));
-
-    for (const [key, label, advice, icon] of GROUPS) {
-      const issues = r.issues.filter((i) => i.severity === key);
-      if (!issues.length) continue;
-      root.append(el("div", { class: "group-head" }, el("h2", {}, `${icon} ${label}`), el("span", { class: "muted" }, `${advice} · ${issues.length}`)));
-      for (const i of issues) {
-        const tag = i.rule_id === "secret" ? ["manual", "You revoke the key"] : i.fixable ? ["fixable", "Both tiers fix this"] : ["later", "Code improvement fixes this"];
-        root.append(el("div", { class: `card issue ${key}` },
-          el("div", { class: "fix-title" }, el("h4", {}, i.title), el("span", { class: `badge ${tag[0]}` }, tag[1])),
-          el("p", { class: "meta" }, `${i.occurrences} place${i.occurrences === 1 ? "" : "s"} in ${i.files} file${i.files === 1 ? "" : "s"}` +
-            (i.standard ? ` · ${i.standard.control} · ${i.standard.cwe}` : ""))));
-      }
-    }
-    const imp = r.improve || { structure: [] };
-    if (imp.structure.length) {
-      root.append(el("div", { class: "group-head" }, el("h2", {}, "📐 Structure"), el("span", { class: "muted" }, `Measured · ${imp.structure.length}`)));
-      for (const st of imp.structure) root.append(el("div", { class: "card issue smell" },
-        el("div", { class: "fix-title" }, el("h4", {}, st.title), el("span", { class: "badge later" }, "Code improvement reviews this")),
-        el("p", { class: "meta" }, `${st.method}() in ${st.file.split("/").pop()} · ${st.lines} lines, ${st.parameters} parameters · ${st.source}`)));
-    }
-    root.append(el("div", { class: "card small" },
-      el("p", {}, el("strong", {}, "Bug fixing ($50): "), `fixes the ${r.fixable_issues} critical issue${r.fixable_issues === 1 ? "" : "s"} and warning${r.fixable_issues === 1 ? "" : "s"} above.`),
-      el("p", {}, el("strong", {}, "Code improvement ($150): "), `also fixes ${imp.smell_issues} smell${imp.smell_issues === 1 ? "" : "s"}, ` +
-        `reviews ${imp.structure_issues} structure problem${imp.structure_issues === 1 ? "" : "s"} with a refactoring plan for each, and gives you a ready-to-open pull request.`)));
-    root.append(el("div", { class: "group-head" }, el("h2", {}, "Fix it"),
-      body.payments_mode === "demo" ? el("span", { class: "demo-badge" }, "Demo payments · no real money") : null));
-    root.append(planCards(body, "source"));
-    root.append(el("div", { class: "actions" }, el("button", { class: "small", onclick: () => { history.replaceState(null, "", "/app"); show(["upload"]); } }, "Scan another project")));
-    show(["report"]);
-    window.scrollTo(0, 0);
   }
 
   let fixPoll = null;
@@ -1067,6 +1460,7 @@
     $("progress-title").textContent = "Fixing your code…";
     $("progress-sub").textContent = "Each fix is re-scanned before it is kept. This takes a few minutes; you can leave this tab open.";
     $("steps").replaceChildren(el("li", { class: "active" }, p.message || "Starting"));
+    setChecking(null);
     $("bar").style.width = `${p.total ? 5 + 90 * (p.done / p.total) : 5}%`;
     $("elapsed").textContent = p.total > 1 ? `${p.done} of ${p.total} issues done` : "";
     show(["progress"]);
@@ -1087,139 +1481,100 @@
     }, line + "\n")));
   }
 
-  function renderFixResult(body) {
-    lastResponse = body;
-    const r = body.report, root = $("report"), b = r.before.counts, a = r.after.counts, v = r.verification, sm = r.summary;
-    root.replaceChildren();
-    const delta = (key, label) => el("div", { class: `tile ${key}` },
-      el("div", { class: "n" }, el("span", { class: "was" }, `${b[key]} → `), String(a[key])), el("div", { class: "l" }, label));
-    const check = (ok, text) => el("span", { class: `check ${ok ? "ok" : "warn"}` }, `${ok ? "✓" : "⚠"} ${text}`);
-    root.append(el("div", { class: "card" },
-      el("p", { class: "paid-note" }, `✓ Paid · ${r.tier_name || "Bug fixing"}`),
-      el("h2", {}, `${sm.fixed} of ${sm.attempted} issues fixed and proven by a re-scan`),
-      el("div", { class: "glance" }, delta("critical", "Critical"), delta("warning", "Warnings"), delta("smell", "Smells")),
-      el("div", { class: "checks" },
-        check(true, "Re-scanned with the same rules"), check(true, "Syntax checked"),
-        v.interface_checked ? check(true, "No constructor or public method changed") : null,
-        check(r.after.new_problems.length === 0, r.after.new_problems.length ? `New problems: ${r.after.new_problems.join(", ")}` : "No new problems"),
-        check(v.patch_applies_cleanly, v.patch_applies_cleanly ? "Patch applies cleanly to your upload" : "Patch did not apply cleanly"),
-        check(false, "Not compiled here: build and test before release")),
-      el("div", { class: "actions" },
-        el("a", { class: "button primary", href: `/reports/${encodeURIComponent(body.report_id)}/download/patch` }, "Download fixes.patch"),
-        el("a", { class: "button", href: `/reports/${encodeURIComponent(body.report_id)}/download/zip` }, "Download fixed project (.zip)"),
-        r.pull_request ? el("a", { class: "button", href: `/reports/${encodeURIComponent(body.report_id)}/download/pr` }, "Download PR description") : null),
-      el("p", { class: "meta" }, `Apply with: git apply fixes.patch · patch sha256 ${v.patch_sha256.slice(0, 16)}… · before ${r.before.fingerprint} → after ${r.after.fingerprint}`)));
-
-    const label = { fixed: ["fixed", "Fixed ✓"], partly_fixed: ["partly", "Partly fixed"], needs_manual_fix: ["manual", "Needs a manual fix"] };
-    root.append(el("div", { class: "group-head" }, el("h2", {}, "🔧 Changes"), el("span", { class: "muted" }, `${r.fixes.length} issue${r.fixes.length === 1 ? "" : "s"} · review every change`)));
-    for (const f of r.fixes) {
-      const [cls, text] = label[f.status];
-      const note = f.summary.includes("Note:") ? f.summary.slice(f.summary.indexOf("Note:")) : "";
-      root.append(el("div", { class: `card issue ${f.severity}` },
-        el("div", { class: "fix-title" }, el("h4", {}, f.title), el("span", { class: `badge ${cls}` }, text)),
-        el("p", { class: "muted small where" }, `${f.file} · line${f.lines.length === 1 ? "" : "s"} ${f.lines.join(", ")}`),
-        f.summary ? el("p", {}, note ? f.summary.slice(0, f.summary.indexOf("Note:")).trim() : f.summary) : null,
-        note ? el("p", { class: "migration" }, note) : null,
-        f.status !== "fixed" && f.reason ? el("p", { class: "small" }, `Why not: ${f.reason}`) : null,
-        f.status !== "fixed" && f.how_to_fix ? el("p", { class: "small" }, `How to fix it yourself: ${f.how_to_fix}`) : null,
-        f.diff ? el("details", {}, el("summary", {}, "Show the change"), diffView(f.diff)) : null));
-    }
-    if (r.manual_actions.length) {
-      root.append(el("div", { class: "group-head" }, el("h2", {}, "🔑 Do this yourself"), el("span", { class: "muted" }, `${r.manual_actions.length}`)));
-      for (const m of r.manual_actions) root.append(el("div", { class: "card issue critical" },
-        el("h4", {}, m.title), el("p", { class: "muted small where" }, `${m.file} · line ${m.line}`), el("p", {}, m.action)));
-    }
-    if (r.structure) {
-      const st = r.structure;
-      root.append(el("div", { class: "group-head" }, el("h2", {}, "📐 Structure review"), el("span", { class: "muted" }, `${st.issues.length} · suggestions, not applied`)));
-      root.append(el("p", { class: "muted small" }, st.note));
-      if (!st.issues.length) root.append(el("p", { class: "muted" }, `No method is over ${st.limits.method_lines} lines or ${st.limits.parameters} parameters.`));
-      for (const i of st.issues) {
-        const sg = i.suggestion;
-        root.append(el("div", { class: "card issue smell" },
-          el("div", { class: "fix-title" }, el("h4", {}, i.title), el("span", { class: "badge later" }, "Suggestion · not applied")),
-          el("p", { class: "muted small where" }, `${i.file} · ${i.method}() · lines ${i.line}–${i.end_line} · ${i.lines} lines, ${i.parameters} parameters · ${i.source} (${i.limit})`),
-          el("p", { class: "small" }, i.why),
-          sg && sg.steps.length ? el("ol", { class: "plain" }, ...sg.steps.map((step) => el("li", {}, step))) : null,
-          sg && sg.sketch ? el("details", {}, el("summary", {}, "Show a sketch of the new shape"), el("pre", { class: "diff" }, sg.sketch)) : null,
-          sg && sg.risk ? el("p", { class: "migration" }, `Test this: ${sg.risk}`) : null,
-          sg && sg.error ? el("p", { class: "small muted" }, sg.error) : null));
+  // Open the fixes as a pull request on the customer's repository (scanner/github_pr.py). The token is sent once
+  // and never stored, on the server or in this page.
+  function githubCard(body) {
+    const id = body.report_id, done = body.github_pr;
+    const field = (fid, label, attrs) => el("div", {}, el("label", { for: fid }, el("strong", {}, label)), el("input", { id: fid, ...attrs }));
+    const result = el("p", { class: "small", id: "gh-result" },
+      done ? el("span", {}, "✓ Pull request opened: ", el("a", { href: done.url, target: "_blank", rel: "noopener" }, done.url)) : null);
+    const button = el("button", { class: "primary", type: "button" }, "Open pull request on GitHub");
+    button.addEventListener("click", async () => {
+      const token = $("gh-token").value.trim(), repo = $("gh-repo").value.trim();
+      if (!repo || !token) { toast("Enter the repository and a token"); return; }
+      button.disabled = true;
+      result.replaceChildren(el("span", { class: "muted" }, "Opening the pull request…"));
+      try {
+        const pr = await post(`/reports/${encodeURIComponent(id)}/github-pr`,
+          { repo, token, base: $("gh-base").value.trim(), folder: $("gh-folder").value.trim() });
+        celebrate();
+        result.replaceChildren(el("span", {}, `✓ ${pr.draft ? "Draft pull request" : "Pull request"} #${pr.number} opened: `),
+          el("a", { href: pr.url, target: "_blank", rel: "noopener" }, pr.url));
+      } catch (e) {
+        result.replaceChildren(el("span", { class: "error-text" }, String(e.message || e)));
+      } finally {
+        $("gh-token").value = "";
+        button.disabled = false;
       }
-    }
-    if (r.pull_request) {
-      const pr = r.pull_request;
-      root.append(el("div", { class: "group-head" }, el("h2", {}, "🔀 Pull request"), el("span", { class: "muted" }, "ready to open")));
-      root.append(el("div", { class: "card" },
-        el("h4", {}, pr.title),
-        el("p", { class: "small" }, "In your project folder, with fixes.patch and commit-message.txt downloaded:"),
-        el("pre", { class: "diff" }, pr.commands.join("\n")),
-        el("div", { class: "actions" },
-          el("button", { class: "small", onclick: () => copy(`# ${pr.title}\n\n${pr.body}`) }, "Copy PR description"),
-          el("a", { class: "button", href: `/reports/${encodeURIComponent(body.report_id)}/download/commit` }, "Download commit-message.txt")),
-        el("details", {}, el("summary", {}, "Preview the PR description"), el("pre", { class: "diff" }, pr.body))));
-    }
-    if (r.not_in_this_tier.length) {
-      root.append(el("div", { class: "card small" }, el("strong", {}, `${r.not_in_this_tier.length} smell${r.not_in_this_tier.length === 1 ? "" : "s"} left as they were: `),
-        r.not_in_this_tier.map((x) => x.title).join(" · "), el("span", { class: "muted" }, " (cleaned up in the Code improvement tier)")));
-    }
-    root.append(el("div", { class: "card small muted" },
-      el("p", {}, `${coverageNote(r.coverage)} Fixes written by ${r.ai.model} · severity policy ${r.policy_version} · took ${Math.round(r.seconds)}s`),
-      el("p", {}, r.disclaimer)));
-    root.append(el("div", { class: "actions" }, el("button", { class: "small", onclick: () => { history.replaceState(null, "", "/app"); show(["upload"]); } }, "Scan another project")));
-    show(["report"]);
-    window.scrollTo(0, 0);
+    });
+    return el("div", { class: "card" },
+      el("h4", {}, "Open it on GitHub"),
+      el("p", { class: "small muted" }, "We put every kept fix into one commit on a new branch and open a pull request. Nothing is merged: you review it first."),
+      field("gh-repo", "Repository", { type: "text", placeholder: "owner/repo", autocomplete: "off", spellcheck: "false" }),
+      field("gh-base", "Branch to merge into (optional)", { type: "text", placeholder: "the repository's default branch", autocomplete: "off", spellcheck: "false" }),
+      field("gh-folder", "Folder of this project in the repository (optional)", { type: "text", placeholder: "leave empty if it is at the top", autocomplete: "off", spellcheck: "false" }),
+      field("gh-token", "GitHub token", { type: "password", placeholder: "github_pat_…", autocomplete: "off" }),
+      el("details", {}, el("summary", {}, "How do I get a token?"),
+        el("ol", { class: "plain small" },
+          el("li", {}, "Open ", el("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener" }, "github.com → Settings → Fine-grained tokens"), "."),
+          el("li", {}, "Repository access: Only select repositories, and pick this repository."),
+          el("li", {}, "Permissions: Contents and Pull requests, both Read and write."),
+          el("li", {}, "Expiration: 1 day is enough. Copy the token and paste it here."))),
+      el("p", { class: "small muted" }, "The token is used once to open this pull request and is never stored. If a file in the repository changed since your upload, nothing is written."),
+      el("div", { class: "actions" }, button), result);
   }
 
-  const tile = (key, n, label) => el("div", { class: `tile ${key}` }, el("div", { class: "n" }, String(n)), el("div", { class: "l" }, label));
+
+  // ---------------------------------------------------------------- small touches (off with "reduce motion")
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function countUp(root) {
+    if (calm()) return;
+    root.querySelectorAll("[data-count]").forEach((node) => {
+      const target = Number(node.dataset.count);
+      if (!target) return;
+      const start = performance.now();
+      const step = (t) => {
+        const p = Math.min(1, (t - start) / 700);
+        node.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      node.textContent = "0";
+      requestAnimationFrame(step);
+    });
+  }
+  // A short lime confetti burst for good news (no problems found, fixes proven, pull request opened).
+  function celebrate() {
+    if (calm() || document.getElementById("vg-confetti")) return;
+    const canvas = el("canvas", { id: "vg-confetti" });
+    document.body.append(canvas);
+    const ctx = canvas.getContext("2d"), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    ctx.scale(dpr, dpr);
+    const colors = ["#a8f26b", "#94e255", "#121410", "#d4f8b1"];
+    const bits = Array.from({ length: 90 }, () => ({
+      x: innerWidth / 2 + (Math.random() - .5) * 160, y: innerHeight / 3, r: 3 + Math.random() * 4,
+      vx: (Math.random() - .5) * 9, vy: -4 - Math.random() * 7, spin: Math.random() * 6, c: colors[Math.floor(Math.random() * 4)],
+    }));
+    const start = performance.now();
+    const frame = (t) => {
+      const age = (t - start) / 1000;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const b of bits) {
+        b.vy += .28; b.x += b.vx; b.y += b.vy; b.spin += .2;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 1.8); ctx.translate(b.x, b.y); ctx.rotate(b.spin);
+        ctx.fillStyle = b.c; ctx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); ctx.restore();
+      }
+      if (age < 1.8) requestAnimationFrame(frame); else canvas.remove();
+    };
+    requestAnimationFrame(frame);
+  }
   const SEV_LABEL = { critical: "Critical", warning: "Warning", smell: "Smell" };
   const engineName = (e) => ({ jadx: "the fast engine (jadx)", rea: "the VibeGuard deep engine",
-    direct: "VibeGuard's direct fetch" }[e] || e || "?");
+    direct: "VibeGuard's direct fetch", ipa: "VibeGuard's iPhone app reader" }[e] || e || "?");
 
   const money = (cents, currency) => new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 0 }).format(cents / 100);
 
-  function renderLocked(body) {
-    lastResponse = body;
-    const r = body.report, c = r.counts, s = r.scan, root = $("report");
-    const what = r.target === "web" ? "website" : "app";
-    const total = c.critical + c.warning + c.smell;
-    root.replaceChildren();
-    root.append(el("div", { class: "card" },
-      el("p", { class: "muted small" }, `Free scan · ${r.target === "web" ? s.url : s.apk_name}`),
-      body.reused ? el("p", { class: "reused" }, "You scanned this exact file before, so this is the saved result. No free scan was used.") : null,
-      el("h2", {}, total ? `We found ${total} problem${total === 1 ? "" : "s"} in your ${what}` : `No problems found in your ${what}`),
-      el("p", { class: "muted small where" }, r.app.package_name),
-      el("div", { class: "glance" },
-        tile("critical", c.critical, "Critical"), tile("warning", c.warning, "Warnings"), tile("smell", c.smell, "Code smells")),
-      el("p", { class: "meta" }, `Result fingerprint ${r.result_fingerprint} · the paid report has exactly these issues and this fingerprint`)));
-
-    for (const [key, label, advice, icon] of GROUPS) {
-      const issues = r.issues[key] || [];
-      if (!issues.length) continue;
-      root.append(el("div", { class: "group-head" },
-        el("h2", {}, `${icon} ${label}`), el("span", { class: "muted" }, `${advice} · ${issues.length}`)));
-      for (const issue of issues) {
-        root.append(el("div", { class: `card issue ${key}` },
-          el("div", { class: "fix-title" }, el("h4", {}, issue.title), el("span", { class: `sev ${key}` }, SEV_LABEL[key])),
-          el("p", { class: "meta" }, `${issue.occurrences} place${issue.occurrences === 1 ? "" : "s"} · ${issue.standard.control} · ${issue.standard.cwe}`),
-          el("p", { class: "locked-line" }, "🔒 Where it is, why it matters and how to fix it")));
-      }
-    }
-
-    const plans = body.plans || [];
-    root.append(el("div", { class: "group-head" }, el("h2", {}, "Get the full report"),
-      body.payments_mode === "demo" ? el("span", { class: "demo-badge" }, "Demo payments · no real money") : null));
-    root.append(planCards({ ...body, plans }, "scan"));
-
-    root.append(el("div", { class: "actions" },
-      el("button", { class: "small", onclick: () => { history.replaceState(null, "", "/app"); show(["upload"]); window.scrollTo(0, 0); } }, `Scan another ${what}`)));
-    root.append(el("div", { class: "card small muted" },
-      el("p", {}, `Decompiled with ${engineName((s.reverse_engineering || {}).engine)}${(s.reverse_engineering || {}).coverage ? ` · ${s.reverse_engineering.coverage}` : ""} · engine ${s.engine_version} · severity policy ${s.policy_version} (${r.target === "web" ? "OWASP ASVS 4.0" : "OWASP MASVS v2"}, CWE)` +
-        (s.seconds_total ? ` · took ${Math.round(s.seconds_total)}s` : "")),
-      ...(r.warnings || []).map((w) => el("p", {}, `Note: ${w}`)),
-      el("p", {}, r.disclaimer)));
-    show(["report"]);
-    window.scrollTo(0, 0);
-  }
+  const owaspTag = (std) => std && std.owasp_top10 ? el("p", { class: "meta" }, std.owasp_top10) : null;
 
   async function checkout(reportId, plan, button) {
     button.disabled = true;
@@ -1240,6 +1595,7 @@
     $("progress-title").textContent = "Opening your report…";
     $("progress-sub").textContent = "A newly paid report is written by the AI first, which takes about a minute.";
     $("steps").replaceChildren(el("li", { class: "active" }, "Writing plain-English explanations for your issues"));
+    setChecking(null);
     $("bar").style.width = "30%";
     $("elapsed").textContent = "";
     show(["progress"]);
@@ -1260,71 +1616,450 @@
   if (savedReport) ready.then(() => openSavedReport(savedReport));
 
   // ---------------------------------------------------------------- report
-  function renderReport(response, isExample) {
-    lastResponse = response;
-    const r = response.report, app = r.app, c = r.counts, s0 = r.scan;
-    const root = $("report");
-    root.replaceChildren();
+  // ---------------------------------------------------------------- one-page results
+  // Every result (free scan, full report, source preview, fix result) is one screen: a summary on the left and a
+  // board on the right. Columns show as many cards as fit and a "+N more" card for the rest, so the page never grows.
+  let fitOnResize = () => {};
+  const tr = (x) => (window.VG ? VG.translate(x) : x);
+  const link = (text, onclick) => el("button", { class: "link small", type: "button", onclick }, text);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const scanAnother = (what) => EXAMPLE_ONLY ? el("a", { class: "link small", href: "/#apply" }, "Join the waitlist")
+    : link(`Scan another ${what}`, () => { history.replaceState(null, "", "/app"); show(["upload"]); window.scrollTo(0, 0); });
 
-    root.append(el("div", { class: "card" },
-      isExample ? el("p", { class: "muted small" }, "Example report · F-Droid, an open-source app store") : null,
-      r.target === "web" ? el("p", { class: "muted small" }, `Website scan · ${s0.url || app.package_name}`) : null,
-      el("h2", {}, app.one_liner),
-      el("p", { class: "muted small where" }, app.package_name),
-      el("div", { class: "glance" },
-        tile("critical", c.critical, "Critical"), tile("warning", c.warning, "Warnings"), tile("smell", c.smell, "Code smells")),
-      response.paid ? el("p", { class: "paid-note" }, "✓ Paid · full report unlocked") : null,
-      el("p", { class: "meta" }, `Result fingerprint ${r.result_fingerprint} · the same app always gives the same issues and fingerprint`),
-      el("div", { class: "actions" },
-        el("button", { class: "primary small", onclick: () => copy(fixPrompt(r)) }, "Copy all fixes for my AI tool"),
-        el("button", { class: "small", onclick: () => download(`${app.package_name}-report.txt`, response.report_text || "", "text/plain") }, "Download text"),
-        el("button", { class: "small", onclick: () => download(`${app.package_name}-report.json`, JSON.stringify(r, null, 2), "application/json") }, "Download JSON"),
-        el("button", { class: "small", onclick: () => { history.replaceState(null, "", "/app"); show(["upload"]); window.scrollTo(0, 0); } }, "Scan another app"))));
+  function verdict(c) {
+    const level = c.critical ? "critical" : c.warning ? "warning" : c.smell ? "smell" : "fine";
+    return [level, { critical: "🔴 Fix before you release", warning: "🟠 Fix soon", smell: "🟡 Looks good", fine: "✅ Looks good" }[level]];
+  }
 
-    if (!r.scan.ai) {
-      root.append(el("div", { class: "card banner small" },
-        el("strong", {}, "AI explanations were not used for this report. "),
-        "The issues and their severity are exactly the same as with AI - they come from fixed scanner rules. " +
-        "The descriptions below are the rules' standard wording instead of explanations written for your code."));
-    }
+  // The left column: three groups (what it is, the numbers, what to do next) and a row of links.
+  function heroCard({ label, note, level, badge, headline, about, counts, below, cta, hint, links }) {
+    return el("section", { class: "card op-hero" },
+      el("div", { class: "op-group" },
+        el("p", { class: "muted small" }, label), note || null,
+        badge ? el("span", { class: `op-badge ${level}` }, badge) : null,
+        el("h2", { class: "op-title" }, headline),
+        about ? el("p", { class: "op-about" }, about) : null),
+      el("div", { class: "op-group" }, el("div", { class: "op-counts" }, counts), below || null),
+      cta ? el("div", { class: "op-group" }, cta, hint ? el("p", { class: "muted small op-hint" }, hint) : null) : null,
+      el("div", { class: "op-links" }, links.filter(Boolean)));
+  }
 
-    if (app.what_it_does || app.how_it_works.length) {
-      root.append(el("div", { class: "card" },
-        el("h2", {}, r.target === "web" ? "How this website works" : "How this app works"),
-        app.what_it_does ? el("p", {}, app.what_it_does) : null,
-        list("What it does, step by step", app.how_it_works),
-        list("Personal data it can access", app.personal_data),
-        list("Who it talks to", app.talks_to)));
-    }
+  // The card under the summary, which takes the rest of the column.
+  function offerCard(icon, title, text, action) {
+    return el("section", { class: "card op-offer" },
+      el("span", { class: "op-offer-ico", "aria-hidden": "true" }, icon),
+      el("div", {}, el("h3", {}, title), text ? el("p", { class: "muted small" }, text) : null), action);
+  }
+  const fixMyCodeOffer = () => offerCard("🛠️", "Rather not fix it yourself?", "Upload your code and we fix it for you. Every fix is checked by a second scan.",
+    EXAMPLE_ONLY ? el("a", { class: "button small", href: "/#apply" }, "Join the waitlist")
+      : el("button", { class: "small", type: "button", onclick: () => { history.replaceState(null, "", "/app"); setMode("src"); window.scrollTo(0, 0); } }, "Fix my code · $99"));
 
-    for (const [key, label, advice, icon] of GROUPS) {
-      const issues = r.issues[key] || [];
-      root.append(el("div", { class: "group-head" },
-        el("h2", {}, `${icon} ${label}`), el("span", { class: "muted" }, `${advice} · ${issues.length}`)));
-      if (!issues.length) root.append(el("p", { class: "muted" }, "Nothing found."));
-      for (const issue of issues) root.append(issueCard(issue, key));
-    }
+  // columns: [{ key, label, dot, items: () => [...], empty }]; card(item) returns an <li>.
+  // drag (optional): { accepts(item, columnKey), drop(item, columnKey) } lets cards be dragged between columns.
+  function makeBoard({ title, hint, columns, card, emptyText, drag }) {
+    let dragging = null;
+    const cols = columns.map((spec) => {
+      const body = el("ul", { class: "kb-cards" }), count = el("span", { class: "kb-n" });
+      const col = el("div", { class: `kb-col ${spec.key}` },
+        el("div", { class: "kb-head" }, el("span", { class: `dot ${spec.dot || spec.key}`, "aria-hidden": "true" }), el("h4", {}, spec.label), count), body);
+      if (drag) {
+        col.addEventListener("dragover", (e) => { if (dragging && drag.accepts(dragging, spec.key)) { e.preventDefault(); col.classList.add("drop-ok"); } });
+        col.addEventListener("dragleave", () => col.classList.remove("drop-ok"));
+        col.addEventListener("drop", (e) => { e.preventDefault(); col.classList.remove("drop-ok"); if (dragging && drag.accepts(dragging, spec.key)) drag.drop(dragging, spec.key); });
+      }
+      return { ...spec, body, count, col };
+    });
+    const total = () => cols.reduce((n, c) => n + c.items().length, 0);
+    const withDrag = (item) => {
+      const li = card(item);
+      if (drag) {
+        li.setAttribute("draggable", "true");
+        li.addEventListener("dragstart", (e) => { dragging = item; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "card"); li.classList.add("dragging"); });
+        li.addEventListener("dragend", () => { dragging = null; li.classList.remove("dragging"); cols.forEach((c) => c.col.classList.remove("drop-ok")); });
+      }
+      return li;
+    };
+    const section = el("section", { class: "card op-board" },
+      el("div", { class: "op-list-head" }, el("h3", {}, title), hint ? el("span", { class: "muted small" }, hint) : null),
+      total() ? el("div", { class: "kb", style: `--cols: ${cols.length}` }, cols.map((c) => c.col))
+        : el("div", { class: "op-empty" }, el("span", { class: "op-empty-ico" }, "🎉"), el("p", {}, emptyText)));
+    const listeners = [];
+    const fit = () => {
+      if (!section.querySelector(".kb")) return;
+      const roomy = getComputedStyle(section).overflow === "hidden";
+      for (const c of cols) {
+        const items = c.items();
+        c.count.textContent = String(items.length);
+        let n = roomy ? items.length : Math.min(items.length, 4);
+        const draw = () => {
+          c.body.replaceChildren(...items.slice(0, n).map(withDrag));
+          const rest = items.length - n;
+          if (rest) c.body.append(el("li", { class: "kb-more" }, el("button", { type: "button", class: "kb-open",
+            onclick: () => moreSheet(tr(c.label), c.items, withDrag, listeners) }, tr(`+${rest} more`))));
+          if (!items.length) c.body.append(el("li", { class: "kb-empty" }, tr(c.empty || "Nothing here 🎉")));
+        };
+        draw();
+        while (roomy && n > 0 && c.body.scrollHeight > c.body.clientHeight + 1) { n -= 1; draw(); }
+      }
+      listeners.forEach((f) => f());
+    };
+    return { el: section, fit };
+  }
 
-    if (r.ai_suggestions.length) {
-      root.append(el("div", { class: "group-head" },
-        el("h2", {}, "💡 AI suggestions"), el("span", { class: "muted" }, `Not verified · not counted above · ${r.ai_suggestions.length}`)));
-      root.append(el("p", { class: "muted small" },
-        "Possible problems the AI noticed while reading the code. No scanner rule confirms them, so check them before acting."));
-      for (const s of r.ai_suggestions) root.append(suggestionCard(s));
-    }
+  // Everything in one column, in a pop-up; it redraws when the board changes (a card ticked off, for example).
+  function moreSheet(title, items, card, listeners) {
+    const list = el("ul", { class: "kb-cards sheet-list" });
+    const draw = () => list.replaceChildren(...items().map(card));
+    const box = sheet(el("h3", {}, title), list);
+    draw();
+    listeners.push(draw);
+    box.addEventListener("close", () => listeners.splice(listeners.indexOf(draw), 1));
+  }
 
-    const s = r.scan;
-    root.append(el("div", { class: "card small muted" },
-      el("p", {}, `Scanned ${r.target === "web" ? s.url : (s.apk_name || "the app")} · ${s.raw_findings.total} raw findings · ` +
-        (s.ai ? `explained by ${s.ai.model}` : "scanner rule text (no AI)") + (s.seconds_total ? ` · took ${Math.round(s.seconds_total)}s` : "")),
-      ...(s.apk_signature ? [el("p", {}, signatureText(s.apk_signature))] : []),
-      el("p", {}, `Decompiled with ${engineName((s.reverse_engineering || {}).engine)}${(s.reverse_engineering || {}).coverage ? ` · ${s.reverse_engineering.coverage}` : ""} · engine ${s.engine_version || "?"} · severity policy ${s.policy_version} (${r.target === "web" ? "OWASP ASVS 4.0" : "OWASP MASVS v2"}, CWE)` +
-        (s.tool_versions ? " · " + Object.entries(s.tool_versions).map(([k, v]) => `${k === "rea" ? "deep engine" : k} ${v}`).join(", ") : "")),
-      ...(r.warnings || []).map((w) => el("p", {}, `Note: ${w}`)),
-      el("p", {}, r.disclaimer)));
-
+  // Puts the two columns on the page and keeps the board fitted to the window and language.
+  function onePage(left, offer, board) {
+    $("report").replaceChildren(el("div", { class: "op" }, el("div", { class: "op-side" }, left, offer), board.el));
     show(["report"]);
     window.scrollTo(0, 0);
+    const fitAll = () => {
+      board.fit();
+      if (offer && offer.isConnected) {  // the offer card shrinks to one line when there is little room
+        offer.classList.remove("tight");
+        if (getComputedStyle(board.el).overflow === "hidden" && offer.scrollHeight > offer.clientHeight + 1) offer.classList.add("tight");
+      }
+    };
+    fitAll();
+    window.removeEventListener("resize", fitOnResize);
+    window.removeEventListener("vg-lang", fitOnResize);
+    let pending = 0;
+    fitOnResize = () => { clearTimeout(pending); pending = setTimeout(() => { if (board.el.isConnected) fitAll(); }, 30); };
+    window.addEventListener("resize", fitOnResize);
+    window.addEventListener("vg-lang", fitOnResize);
+    fitOnResize();  // again once the translator has run
+    return fitAll;
+  }
+
+  const SEV_COLUMNS = [["critical", "Fix now"], ["warning", "Fix soon"], ["smell", "Tidy up"]];
+
+  // ---------------------------------------------------------------- full report (paid)
+  function renderReport(response, isExample) {
+    lastResponse = response;
+    const r = response.report, app = r.app, c = r.counts;
+    const todo = todoState(r);
+    const what = r.target === "web" ? "website" : "app";
+    const serious = todo.all.filter((i) => i.severity !== "smell"), smells = todo.all.filter((i) => i.severity === "smell");
+    const [level, badge] = verdict(c);
+    const fillBar = el("div", { class: "fill" }), doneLabel = el("span", {});
+    const promptBtn = el("button", { class: "primary op-cta", type: "button" }, "📋 Copy one prompt to fix everything");
+    promptBtn.addEventListener("click", () => {
+      const open = todo.all.filter((i) => i.fix && !todo.done.has(i.id));
+      copy(fixPrompt(r, open.length ? open : undefined));
+    });
+    const hero = heroCard({
+      label: isExample ? "Example report · F-Droid, an open-source app store" : r.target === "web" ? `Website scan · ${r.scan.url || app.package_name}`
+        : r.target === "ios" ? `iPhone app · ${app.package_name}` : app.package_name,
+      level, badge, about: app.one_liner,
+      headline: serious.length ? `${plural(serious.length, "thing", "things")} to fix in your ${what}`
+        : smells.length ? `Nothing serious. ${plural(smells.length, "small thing", "small things")} to tidy up.` : `No problems found in your ${what}`,
+      counts: [countTile("critical", c.critical, "Fix now"), countTile("warning", c.warning, "Fix soon"), countTile("smell", c.smell, "Tidy up")],
+      below: todo.total ? el("div", { class: "op-progress" }, el("div", { class: "progress-bar", "aria-hidden": "true" }, fillBar), doneLabel) : null,
+      cta: todo.total ? promptBtn : null,
+      hint: "Paste it into Cursor, Lovable, Bolt or Claude Code. It fixes everything in order and tells you what it changed.",
+      links: [link(r.target === "web" ? "About this website" : "About this app", () => aboutSheet(r)),
+              link("Download report", () => download(`${app.package_name}-report.html`, htmlReport(r), "text/html")), scanAnother(what)],
+    });
+
+    // Ticking a card, or dragging it to Fixed, moves it there; it can go back to its own column, never to another one.
+    let moved = null;
+    const card = (i) => el("li", { class: `kb-card ${i.severity}${todo.done.has(i.id) ? " done" : ""}${moved === i.id ? " kb-in" : ""}` },
+      el("button", { class: "tick", type: "button", "aria-label": todo.done.has(i.id) ? "Mark as not fixed" : "Mark as fixed",
+        title: todo.done.has(i.id) ? "Mark as not fixed" : "Mark as fixed", onclick: () => { moved = i.id; todo.toggle(i.id); } }, "✓"),
+      el("button", { class: "kb-open", type: "button", onclick: () => issueSheet(r, todo, i.id) },
+        el("span", { class: "t" }, tr(i.title)), i.occurrences > 1 ? el("span", { class: "kb-meta" }, tr(`${i.occurrences} places`)) : null));
+    const board = makeBoard({
+      title: "What to fix", hint: todo.total ? "Tick a card or drag it to Fixed" : null, card,
+      emptyText: `Nothing to fix. Your ${what} passed every check we ran.`,
+      columns: [...SEV_COLUMNS.map(([key, label]) => ({ key, label, items: () => todo.all.filter((i) => i.severity === key && !todo.done.has(i.id)) })),
+                { key: "done", label: "Fixed", items: () => todo.all.filter((i) => todo.done.has(i.id)), empty: "Tick a card when it's fixed" }],
+      drag: { accepts: (i, key) => key === "done" ? !todo.done.has(i.id) : todo.done.has(i.id) && i.severity === key,
+              drop: (i) => { moved = i.id; todo.toggle(i.id); } },
+    });
+    // "Fix my code" fixes Java, Kotlin, web and Python projects; for an iPhone app the report goes to their developer.
+    const offer = !todo.total ? null : r.target !== "ios" ? fixMyCodeOffer()
+      : offerCard("📄", "Send it to your developer", "Every issue with its file, line and fix, in one report you can share.",
+          el("button", { class: "small", type: "button", onclick: () => download(`${app.package_name}-report.html`, htmlReport(r), "text/html") }, "Download report"));
+    const fitAll = onePage(hero, offer, board);
+    todo.listeners.push(() => {
+      const d = todo.all.filter((i) => todo.done.has(i.id)).length;
+      fillBar.style.width = todo.total ? `${Math.round((d / todo.total) * 100)}%` : "0";
+      doneLabel.textContent = d === todo.total && d ? "🎉 All fixed! Scan again to confirm." : `${d} of ${todo.total} fixed`;
+      if (board.el.isConnected) { fitAll(); moved = null; }
+      if (d === todo.total && d) celebrate();
+    });
+    todo.refresh();
+    if (!todo.total) setTimeout(celebrate, 300);
+  }
+
+  // ---------------------------------------------------------------- free result (app, website or iPhone app)
+  function renderLocked(body) {
+    lastResponse = body;
+    const r = body.report, c = r.counts, s = r.scan;
+    const what = r.target === "web" ? "website" : "app";
+    const all = GROUPS.flatMap(([key]) => r.issues[key] || []);
+    const [level, badge] = verdict(c);
+    const unlock = el("button", { class: "primary op-cta", type: "button", onclick: () => plansSheet(body, "scan") }, "🔓 Unlock the full report");
+    const hero = heroCard({
+      label: `Free scan · ${r.target === "web" ? s.url : (s.apk_name || r.app.package_name)}`,
+      note: body.reused ? el("p", { class: "reused small" }, "You scanned this exact file before, so this is the saved result. No free scan was used.") : null,
+      level, badge, about: r.app.package_name,
+      headline: all.length ? `We found ${plural(all.length, "problem", "problems")} in your ${what}` : `No problems found in your ${what}`,
+      counts: [countTile("critical", c.critical, "Fix now"), countTile("warning", c.warning, "Fix soon"), countTile("smell", c.smell, "Tidy up")],
+      cta: all.length ? unlock : null,
+      hint: "See where each problem is, why it matters and how to fix it, with one prompt that fixes everything.",
+      links: [all.length ? link("See the plans", () => plansSheet(body, "scan")) : null, scanAnother(what)],
+    });
+    const card = (i) => el("li", { class: `kb-card ${i.severity} locked` },
+      el("span", { class: "kb-lock", "aria-hidden": "true" }, "🔒"),
+      el("button", { class: "kb-open", type: "button", onclick: () => lockedSheet(body, i) },
+        el("span", { class: "t" }, tr(i.title)), i.occurrences > 1 ? el("span", { class: "kb-meta" }, tr(`${i.occurrences} places`)) : null));
+    const board = makeBoard({
+      title: "What we found", hint: all.length ? "Unlock to see where each one is and how to fix it" : null, card,
+      emptyText: `Nothing to fix. Your ${what} passed every check we ran.`,
+      columns: SEV_COLUMNS.map(([key, label]) => ({ key, label, items: () => r.issues[key] || [] })),
+    });
+    onePage(hero, !all.length ? null : r.target !== "ios" ? fixMyCodeOffer()
+      : offerCard("🔓", "See how to fix each one", "Where each problem is, why it matters and how to fix it, with one prompt for your AI tool.",
+          el("button", { class: "small", type: "button", onclick: () => plansSheet(body, "scan") }, "See the plans")), board);
+    if (!all.length) setTimeout(celebrate, 300);
+  }
+
+  function plansSheet(body, kind) {
+    sheet(el("h3", {}, kind === "source" ? "Fix it" : "Get the full report"),
+      body.payments_mode === "demo" ? el("p", {}, el("span", { class: "demo-badge" }, "Demo payments · no real money")) : null,
+      planCards(body, kind));
+  }
+
+  function lockedSheet(body, i) {
+    sheet(el("div", { class: "sheet-top" }, el("span", { class: `sev ${i.severity}` }, SEV_LABEL[i.severity]),
+        el("span", { class: "muted small" }, plural(i.occurrences, "place", "places"))),
+      el("h3", {}, i.title),
+      el("div", { class: "locked-box" }, el("p", {}, "🔒 Where it is, why it matters and how to fix it are in the full report."),
+        el("button", { class: "primary small", type: "button", onclick: (e) => { e.target.closest("dialog").close(); plansSheet(body, "scan"); } }, "Unlock the full report")));
+  }
+
+  // ---------------------------------------------------------------- free source scan ("Fix my code")
+  function renderSourcePreview(body) {
+    lastResponse = body;
+    const r = body.report, imp = r.improve || { structure: [] };
+    // Count issues (not places), like every other result, so the numbers match the board.
+    const c = Object.fromEntries(["critical", "warning", "smell"].map((k) => [k, r.issues.filter((i) => i.severity === k).length]));
+    const who = (i) => i.kind === "secret" || (i.kind === "dependency" && !i.fixable && i.rule_id !== "dependency-unpinned") ? "you"
+      : i.fixable ? "we" : "audit";
+    const audit = () => [...r.issues.filter((i) => who(i) === "audit"),
+      ...imp.structure.map((st) => ({ ...st, severity: "smell", structure: true, occurrences: 1 }))];
+    const [level, badge] = verdict(c);
+    const total = c.critical + c.warning + c.smell;
+    const left = (r.coverage.sensitive_files_left_out || []);
+    const hero = heroCard({
+      label: `Free source scan · ${r.project}`,
+      note: body.reused ? el("p", { class: "reused small" }, "You scanned this exact project before, so this is the saved result. No free scan was used.") : null,
+      level, badge,
+      headline: total ? `We found ${plural(total, "problem", "problems")} in your code` : "No problems found in your code",
+      about: r.fixable_issues ? `Secure & Auto-Fix would fix ${plural(r.fixable_issues, "issue", "issues")} for you and keep only fixes a second scan proves.`
+        : "There are no critical issues or warnings to fix.",
+      counts: [countTile("critical", c.critical, "Fix now"), countTile("warning", c.warning, "Fix soon"), countTile("smell", c.smell, "Tidy up")],
+      below: left.length ? el("p", { class: "reused small" }, `For your safety we did not keep ${plural(left.length, "secret file", "secret files")} from the zip: ${left.join(", ")}`) : null,
+      cta: r.fixable_issues ? el("button", { class: "primary op-cta", type: "button", onclick: () => plansSheet(body, "source") }, "🛠 Fix it for me") : null,
+      hint: "Every fix is checked by a second scan. You get the fixed project, a patch and a pull request.",
+      links: [link("See the plans", () => plansSheet(body, "source")),
+              link("What we checked", () => sheet(el("h3", {}, "What we checked"), el("p", {}, coverageNote(r.coverage)),
+                el("p", { class: "meta" }, `Result fingerprint ${r.result_fingerprint}`))),
+              scanAnother("project")],
+    });
+    const offer = imp.smell_issues || imp.structure_issues ? offerCard("📐", "Want it all cleaned up?",
+      `The Deep Architecture Audit also fixes ${plural(imp.smell_issues, "smell", "smells")} and reviews ${plural(imp.structure_issues, "structure problem", "structure problems")}.`,
+      el("button", { class: "small", type: "button", onclick: () => plansSheet(body, "source") }, "See the audit")) : null;
+    const card = (i) => el("li", { class: `kb-card ${i.severity}` },
+      el("button", { class: "kb-open", type: "button", onclick: () => previewSheet(body, i, i.structure ? "audit" : who(i)) },
+        el("span", { class: "t" }, tr(i.title)),
+        el("span", { class: "kb-meta" }, i.structure ? `${i.method}() · ${i.lines} lines` : tr(plural(i.occurrences, "place", "places")))));
+    const board = makeBoard({
+      title: "Who fixes what", hint: total ? "Tap a card for details" : null, card,
+      emptyText: "Nothing to fix. Your code passed every check we ran.",
+      columns: [{ key: "we", dot: "done", label: "We fix it", items: () => r.issues.filter((i) => who(i) === "we") },
+                { key: "you", dot: "critical", label: "You do it", items: () => r.issues.filter((i) => who(i) === "you"), empty: "Nothing for you to do 🎉" },
+                { key: "audit", dot: "smell", label: "In the audit", items: audit }],
+    });
+    onePage(hero, offer, board);
+    if (!total) setTimeout(celebrate, 300);
+  }
+
+  function previewSheet(body, i, who) {
+    const why = { we: "Secure & Auto-Fix fixes this in your code and keeps the fix only when a second scan proves it worked.",
+      you: i.kind === "secret" ? "Only you can do this: revoke the key in the provider's dashboard and create a new one. We explain every step."
+        : "Only you can do this: upgrade the library. We give you the exact command.",
+      audit: "The Deep Architecture Audit takes care of this, with a plan for each change." }[who];
+    sheet(el("div", { class: "sheet-top" }, el("span", { class: `sev ${i.severity}` }, SEV_LABEL[i.severity]),
+        el("span", { class: "muted small" }, i.structure ? `${i.method}() · ${i.lines} lines, ${i.parameters} parameters` : `${plural(i.occurrences, "place", "places")} in ${plural(i.files, "file", "files")}`)),
+      el("h3", {}, i.title),
+      el("p", {}, why),
+      el("button", { class: "primary small", type: "button", onclick: (e) => { e.target.closest("dialog").close(); plansSheet(body, "source"); } }, "See the plans"));
+  }
+
+  // ---------------------------------------------------------------- fix result (paid)
+  function renderFixResult(body) {
+    lastResponse = body;
+    const r = body.report, b = r.before.counts, a = r.after.counts, v = r.verification, sm = r.summary;
+    const id = encodeURIComponent(body.report_id);
+    const delta = (key, label) => el("div", { class: `op-count ${key}` },
+      el("span", { class: "n" }, el("span", { class: "was" }, `${b[key]} → `), String(a[key])), el("span", { class: "l" }, label));
+    const checks = () => sheet(el("h3", {}, "How we checked the fixes"),
+      el("ul", { class: "plain" }, [
+        [true, "Re-scanned with the same rules"], [true, "Syntax checked"],
+        v.interface_checked ? [true, "No constructor or public method changed"] : null,
+        [r.after.new_problems.length === 0, r.after.new_problems.length ? `New problems: ${r.after.new_problems.join(", ")}` : "No new problems"],
+        [v.patch_applies_cleanly, v.patch_applies_cleanly ? "Patch applies cleanly to your upload" : "Patch did not apply cleanly"],
+        [false, "Not compiled here: build and test before release"]].filter(Boolean).map(([ok, text]) => el("li", {}, `${ok ? "✓" : "⚠"} ${text}`))),
+      el("p", { class: "meta" }, `Apply with: git apply fixes.patch · patch sha256 ${v.patch_sha256.slice(0, 16)}… · before ${r.before.fingerprint} → after ${r.after.fingerprint}`),
+      el("p", { class: "meta" }, `${coverageNote(r.coverage)} Fixes written by ${r.ai.model} · severity policy ${r.policy_version} · took ${Math.round(r.seconds)}s`),
+      el("p", { class: "muted small" }, r.disclaimer));
+    const pr = r.pull_request;
+    const prSheet = () => sheet(el("h3", {}, pr.title),
+      el("p", { class: "small" }, "In your project folder, with fixes.patch and commit-message.txt downloaded:"),
+      el("pre", { class: "diff" }, pr.commands.join("\n")),
+      el("div", { class: "actions" },
+        el("button", { class: "small", type: "button", onclick: () => copy(`# ${pr.title}\n\n${pr.body}`) }, "Copy PR description"),
+        el("a", { class: "button small", href: `/reports/${id}/download/commit` }, "Download commit-message.txt")),
+      el("details", {}, el("summary", {}, "Preview the PR description"), el("pre", { class: "diff" }, pr.body)));
+    const hero = heroCard({
+      label: `✓ Paid · ${r.tier_name || "Secure & Auto-Fix"}`,
+      level: r.after.new_problems.length ? "warning" : "fine", badge: r.after.new_problems.length ? "⚠ Check the new problems" : "✅ Fixes proven by a second scan",
+      headline: `${sm.fixed} of ${sm.attempted} issues fixed`,
+      about: `${r.project || ""}`.trim() || null,
+      counts: [delta("critical", "Fix now"), delta("warning", "Fix soon"), delta("smell", "Tidy up")],
+      cta: el("a", { class: "button primary op-cta", href: `/reports/${id}/download/zip` }, "⬇ Download the fixed project"),
+      hint: "Or apply only the changes: git apply fixes.patch",
+      links: [el("a", { class: "link small", href: `/reports/${id}/download/patch` }, "fixes.patch"),
+              pr ? link("Pull request", prSheet) : null, link("How we checked", checks), scanAnother("project")],
+    });
+    const offer = sm.fixed + (sm.partly_fixed || 0) > 0 ? offerCard("🔀", "Open it as a pull request",
+      "We put every kept fix into one commit on a new branch. Nothing is merged until you review it.",
+      el("button", { class: "small", type: "button", onclick: () => sheet(githubCard(body)) }, "Open on GitHub")) : null;
+    const st = r.structure || { issues: [] };
+    const items = {
+      fixed: r.fixes.filter((f) => f.status === "fixed"),
+      partly: r.fixes.filter((f) => f.status === "partly_fixed"),
+      you: [...r.fixes.filter((f) => f.status === "needs_manual_fix"), ...r.manual_actions.map((m) => ({ ...m, manual: true, severity: "critical" }))],
+      left: [...r.not_in_this_tier.map((x) => ({ ...x, severity: "smell", left: true })), ...st.issues.map((x) => ({ ...x, severity: "smell", structure: true }))],
+    };
+    const card = (f) => el("li", { class: `kb-card ${f.severity || "smell"}${f.status === "fixed" ? " fixed" : ""}` },
+      f.status === "fixed" ? el("span", { class: "kb-check", "aria-hidden": "true" }, "✓") : null,
+      el("button", { class: "kb-open", type: "button", onclick: () => fixSheet(f) },
+        el("span", { class: "t" }, tr(f.title)),
+        el("span", { class: "kb-meta" }, f.structure ? `${f.method}() · ${f.lines} lines` : (f.file || "").split("/").pop())));
+    const board = makeBoard({
+      title: "What we changed", hint: "Tap a card to see the change", card,
+      emptyText: "There was nothing to fix.",
+      // "Partly fixed" and "Left as is" only appear when they have something in them.
+      columns: [{ key: "fixed", dot: "done", label: "Fixed", items: () => items.fixed },
+                { key: "partly", dot: "warning", label: "Partly fixed", items: () => items.partly },
+                { key: "you", dot: "critical", label: "Do it yourself", items: () => items.you, empty: "Nothing for you to do 🎉" },
+                { key: "left", dot: "smell", label: "Left as is", items: () => items.left }]
+        .filter((col) => !["partly", "left"].includes(col.key) || col.items().length),
+    });
+    onePage(hero, offer, board);
+    if (sm.fixed > 0) setTimeout(celebrate, 300);
+  }
+
+  function fixSheet(f) {
+    const where = f.file ? `${f.file}${f.lines ? ` · line${f.lines.length === 1 ? "" : "s"} ${f.lines.join(", ")}` : f.line ? ` · line ${f.line}` : ""}` : "";
+    const status = f.manual ? "You do this" : f.structure ? "Suggestion · not applied" : f.left ? "Not in this plan"
+      : { fixed: "Fixed ✓", partly_fixed: "Partly fixed", needs_manual_fix: "Needs a manual fix" }[f.status];
+    const note = f.summary && f.summary.includes("Note:") ? f.summary.slice(f.summary.indexOf("Note:")) : "";
+    const sg = f.suggestion;
+    sheet(el("div", { class: "sheet-top" }, el("span", { class: `sev ${f.severity || "smell"}` }, status)),
+      el("h3", {}, f.title),
+      where && !f.structure ? el("p", { class: "muted small where" }, where) : null,
+      f.structure ? el("p", { class: "muted small where" }, `${f.file} · ${f.method}() · lines ${f.line}–${f.end_line} · ${f.lines} lines, ${f.parameters} parameters`) : null,
+      f.action ? el("p", {}, f.action) : null,
+      f.summary ? el("p", {}, note ? f.summary.slice(0, f.summary.indexOf("Note:")).trim() : f.summary) : null,
+      note ? el("p", { class: "migration" }, note) : null,
+      f.status && f.status !== "fixed" && f.reason ? el("p", { class: "small" }, `Why not: ${f.reason}`) : null,
+      f.status && f.status !== "fixed" && f.how_to_fix ? el("p", { class: "small" }, `How to fix it yourself: ${f.how_to_fix}`) : null,
+      f.left ? el("p", { class: "small muted" }, "Cleaned up in the Deep Architecture Audit.") : null,
+      f.structure ? el("p", { class: "small" }, f.why) : null,
+      sg && sg.steps && sg.steps.length ? el("ol", { class: "plain" }, ...sg.steps.map((step) => el("li", {}, step))) : null,
+      sg && sg.sketch ? el("details", {}, el("summary", {}, "Show a sketch of the new shape"), el("pre", { class: "diff" }, sg.sketch)) : null,
+      sg && sg.risk ? el("p", { class: "migration" }, `Test this: ${sg.risk}`) : null,
+      f.diff ? el("details", { open: "" }, el("summary", {}, "The change"), diffView(f.diff)) : null);
+  }
+
+  function countTile(sev, n, label) {
+    return el("div", { class: `op-count ${sev}` }, el("span", { class: "n", "data-count": String(n) }, String(n)), el("span", { class: "l" }, label));
+  }
+
+  // ---------------------------------------------------------------- pop-ups
+  function sheet(...content) {
+    const close = el("button", { class: "sheet-close", type: "button", "aria-label": "Close" }, "✕");
+    const box = el("dialog", { class: "sheet" }, close, ...content);
+    close.addEventListener("click", () => box.close());
+    box.addEventListener("click", (e) => { if (e.target === box) box.close(); });  // click outside
+    box.addEventListener("close", () => box.remove());
+    document.body.append(box);
+    box.showModal();
+    return box;
+  }
+
+  function issueSheet(r, todo, id, prev) {
+    if (prev) { prev.close(); prev.remove(); }
+    const order = todo.all, at = order.findIndex((i) => i.id === id), i = order[at];
+    const shown = i.kind === "dependency" ? 10 : 5;
+    const where = i.locations.slice(0, shown).map((l) => `${l.file.replace(/^sources\//, "")}:${l.line}${l.detail ? ` - ${l.detail}` : ""}`);
+    const more = i.more_locations_count + Math.max(0, i.locations.length - shown);
+    const isDone = todo.done.has(i.id);
+    const mark = el("button", { class: isDone ? "small" : "primary small", type: "button" }, isDone ? "✓ Fixed" : "Mark as fixed");
+    const prevBtn = el("button", { class: "small", type: "button", onclick: () => issueSheet(r, todo, order[at - 1].id, box) }, "‹ Previous");
+    const nextBtn = el("button", { class: "small", type: "button", onclick: () => issueSheet(r, todo, order[at + 1].id, box) }, "Next ›");
+    prevBtn.disabled = !at;
+    nextBtn.disabled = at === order.length - 1;
+    const box = sheet(
+      el("div", { class: "sheet-top" }, el("span", { class: `sev ${i.severity}` }, SEV_LABEL[i.severity]),
+        el("span", { class: "muted small" }, `${at + 1} of ${order.length}`)),
+      el("h3", {}, i.title),
+      el("p", {}, i.explanation),
+      i.fix ? el("div", { class: "fix" },
+        el("div", { class: "fix-head" }, el("strong", { class: "small" }, "How to fix"),
+          el("button", { class: "small", type: "button", onclick: () => copy(singleFixPrompt(i)) }, "Copy for my AI tool")),
+        el("p", { class: "small" }, i.fix)) : null,
+      i.secret_preview ? el("p", { class: "meta" }, `Secret (shortened): ${i.secret_preview}`) : null,
+      el("details", { class: "dev" }, el("summary", {}, "For your developer"),
+        where.length ? el("ul", { class: "plain meta where" }, where.map((w) => el("li", {}, w)),
+          more ? el("li", {}, `and ${more} more place${more === 1 ? "" : "s"}`) : null) : null,
+        el("p", { class: "meta" }, [i.kind_label, i.standard.control, i.standard.cwe, i.standard.owasp_top10, `found by ${i.found_by}`].filter(Boolean).join(" · "))),
+      el("div", { class: "sheet-nav" }, prevBtn, mark, nextBtn));
+    mark.addEventListener("click", () => { todo.toggle(i.id); issueSheet(r, todo, i.id, box); });
+  }
+
+  function aboutSheet(r) {
+    const app = r.app, s = r.scan;
+    const part = (title, xs) => xs && xs.length ? [el("h4", {}, title), el("ul", { class: "plain" }, xs.map((x) => el("li", {}, x)))] : [];
+    sheet(el("h3", {}, r.target === "web" ? "About this website" : "About this app"),
+      app.what_it_does ? el("p", {}, app.what_it_does) : null,
+      ...part("What it does, step by step", app.how_it_works),
+      ...part("Personal data it can access", app.personal_data),
+      ...part("Who it talks to", app.talks_to),
+      ...(r.warnings || []).map((w) => el("p", { class: "banner small" }, `Note: ${w}`)),
+      !s.ai ? el("p", { class: "banner small" }, "AI explanations were not used for this report, so the descriptions are the rules' standard wording.") : null,
+      el("details", { class: "dev" }, el("summary", {}, "For your developer"),
+        el("p", { class: "meta" }, `Result fingerprint ${r.result_fingerprint} · the same ${r.target === "web" ? "site" : "app"} always gives the same issues and fingerprint`),
+        el("p", { class: "meta" }, `Scanned ${r.target === "web" ? s.url : (s.apk_name || "the app")} · severity policy ${s.policy_version}` +
+          (s.reverse_engineering && s.reverse_engineering.engine ? ` · decompiled with ${engineName(s.reverse_engineering.engine)}` : "") +
+          (s.seconds_total ? ` · took ${Math.round(s.seconds_total)}s` : "")),
+        s.apk_signature ? el("p", { class: "meta" }, signatureText(s.apk_signature)) : null,
+        el("div", { class: "actions" },
+          el("button", { class: "small", type: "button", onclick: () => download(`${app.package_name}-report.txt`, (lastResponse && lastResponse.report_text) || "", "text/plain") }, "Download text"),
+          el("button", { class: "small", type: "button", onclick: () => download(`${app.package_name}-report.json`, JSON.stringify(r, null, 2), "application/json") }, "Download JSON"))),
+      el("p", { class: "muted small" }, r.disclaimer));
   }
 
   function signatureText(sig) {
@@ -1334,77 +2069,69 @@
       `certificate sha256 ${(c.sha256 || "").slice(0, 16)}… (checked with ${sig.checked_by})`;
   }
 
-  function list(title, items) {
-    if (!items || !items.length) return null;
-    return [el("h3", {}, title), el("ul", { class: "plain" }, items.map((x) => el("li", {}, x)))];
-  }
-
-  function issueCard(issue, severity) {
-    const where = issue.locations.slice(0, 3).map((l) =>
-      `${l.file.replace(/^sources\//, "")}:${l.line}${l.in ? ` (${l.in})` : ""}`);
-    const more = issue.more_locations_count + Math.max(0, issue.locations.length - 3);
-    return el("div", { class: `card issue ${severity}` },
-      el("div", { class: "fix-title" }, el("h4", {}, issue.title), el("span", { class: `sev ${severity}` }, SEV_LABEL[severity])),
-      el("p", {}, issue.explanation),
-      issue.secret_preview ? el("p", { class: "meta" }, `Secret (shortened): ${issue.secret_preview}`) : null,
-      issue.fix ? el("div", { class: "fix" },
-        el("div", { class: "fix-head" },
-          el("strong", { class: "small" }, "How to fix"),
-          el("button", { class: "small", onclick: () => copy(singleFixPrompt(issue)) }, "Copy")),
-        el("p", { class: "small" }, issue.fix)) : null,
-      reviewNote(issue.ai_review),
-      el("p", { class: "meta" }, [issue.kind_label, issue.standard.control, issue.standard.cwe, `found by ${issue.found_by}`]
-        .filter(Boolean).join(" · ") + (issue.occurrences > 1 ? ` · ${issue.occurrences} places` : "")),
-      where.length ? el("details", {},
-        el("summary", {}, "Where in the code"),
-        el("ul", { class: "plain meta where" },
-          where.map((w) => el("li", {}, w)),
-          more ? el("li", {}, `and ${more} more place${more === 1 ? "" : "s"}`) : null)) : null);
-  }
-
-  const REVIEW_TEXT = {
-    likely_false_alarm: "AI review: probably a false alarm here",
-    partly_false_alarm: "AI review: some of these places are probably false alarms",
-  };
-  function reviewNote(review) {
-    if (!review || !REVIEW_TEXT[review.verdict]) return null;
-    return el("p", { class: "review" }, el("strong", {}, `${REVIEW_TEXT[review.verdict]}: `), review.reason,
-      el("span", { class: "muted" }, " Still counted until a person checks it."));
-  }
-
-  function suggestionCard(s) {
-    return el("div", { class: "card issue suggestion" },
-      el("h4", {}, s.title),
-      el("p", {}, s.explanation),
-      s.fix ? el("div", { class: "fix" }, el("strong", { class: "small" }, "Possible fix"), el("p", { class: "small" }, s.fix)) : null,
-      el("p", { class: "meta" }, `${s.found_by} · AI rates it ${s.suggested_severity} · confidence ${s.confidence}` +
-        (s.locations.length ? ` · ${s.locations.map((l) => `${l.file.replace(/^sources\//, "")}:${l.line}`).join(", ")}` : "")));
+  // ---------------------------------------------------------------- what's fixed
+  // Which issues the user has ticked off: kept in this browser only, per report (same app + same result).
+  function todoState(r) {
+    const all = GROUPS.flatMap(([key]) => r.issues[key] || []);
+    const key = `vibeguard.done.${r.app.package_name}.${r.result_fingerprint}`;
+    let done = new Set();
+    try { done = new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { /* storage blocked */ }
+    const state = { all, done, total: all.length, listeners: [],
+      toggle(id) {
+        done.has(id) ? done.delete(id) : done.add(id);
+        try { localStorage.setItem(key, JSON.stringify([...done])); } catch { /* storage blocked */ }
+        state.refresh();
+      },
+      refresh() { state.listeners.forEach((f) => f()); } };
+    return state;
   }
 
   // Prompts the user can paste straight into Cursor / Claude Code / Lovable etc.
   function singleFixPrompt(issue) {
     const where = issue.locations.map((l) => `${l.file}:${l.line}`).join(", ");
-    const what = lastResponse && lastResponse.report.target === "web" ? "website" : "Android app";
+    const what = lastResponse && lastResponse.report.target === "web" ? "website" : lastResponse && lastResponse.report.target === "ios" ? "iPhone app" : "Android app";
     return `Please fix this problem in my ${what}.\n\nProblem: ${issue.title}\n${issue.explanation}\n\n` +
       `Suggested fix: ${issue.fix}\n` + (where ? `Where (${what === "website" ? "code my site sends to browsers" : "decompiled code, names may differ in my source"}): ${where}\n` : "");
   }
 
-  function fixPrompt(r) {
-    const what = r.target === "web" ? "website" : "Android app";
-    const lines = [`A security scan of my ${what} (${r.app.package_name}) found these problems. ` +
-      "Please fix them in my source code, most important first. " + (r.target === "web"
-        ? "File locations are in the code my site sends to browsers (it may be bundled or minified), so find the matching place in my project.\n"
-        : "File locations are from decompiled code, so names may differ slightly in my project.\n")];
-    let n = 0;
-    for (const [key, label] of GROUPS) {
-      for (const i of r.issues[key] || []) {
-        if (!i.fix) continue;
-        n += 1;
-        lines.push(`${n}. [${label}] ${i.title}\n   ${i.explanation}\n   Fix: ${i.fix}` +
-          (i.locations.length ? `\n   Where: ${i.locations.map((l) => `${l.file}:${l.line}`).join(", ")}` : "") + "\n");
-      }
+  function fixPrompt(r, issues) {
+    const what = r.target === "web" ? "website" : r.target === "ios" ? "iPhone app" : "Android app";
+    const rank = { critical: 0, warning: 1, smell: 2 };
+    issues = (issues || GROUPS.flatMap(([key]) => r.issues[key] || []).filter((i) => i.fix))
+      .slice().sort((a, b) => rank[a.severity] - rank[b.severity]);
+    if (!issues.length) return "No issues with suggested fixes were found.";
+    const where = r.target === "web"
+      ? "Locations are in the code my site sends to browsers (it may be bundled or minified), so find the matching place in my project."
+      : r.target === "source" ? "Locations are files in my project."
+      : "Locations are from the decompiled app, so file and class names can differ slightly in my project.";
+    const keys = issues.filter((i) => i.kind === "secret");
+    const lines = [
+      `A security scan (VibeGuard) of my ${what} "${r.app.package_name}" found the ${issues.length} problem${issues.length === 1 ? "" : "s"} below. Please fix them in my source code.`,
+      "",
+      "Rules:",
+      "- Work through them in order; the most important come first.",
+      "- Change only what each fix needs. Don't rewrite files, rename things or change how features work.",
+      `- ${where} If you can't find an item, say so instead of guessing.`,
+      "- Keep the project building. If a fix needs a new library or a bigger change, explain it and ask me first.",
+      "- If you run out of room, stop after a finished item and tell me the number to continue from.",
+      "",
+      "When you're done, reply with a checklist: every number with ✅ fixed (and the files you changed), ⚠️ not found, or ❓ needs my decision.",
+      "",
+      "Problems:",
+    ];
+    issues.forEach((i, n) => {
+      const locs = i.locations.slice(0, 5).map((l) => `${l.file.replace(/^sources\//, "")}:${l.line}${l.detail ? ` (${l.detail})` : ""}`);
+      const more = i.more_locations_count + Math.max(0, i.locations.length - 5);
+      lines.push(`${n + 1}. [${SEV_LABEL[i.severity]}] ${i.title}`, `   What's wrong: ${i.explanation}`, `   Fix: ${i.fix}`);
+      if (locs.length) lines.push(`   Where: ${locs.join(", ")}${more ? ` and ${more} more` : ""}`);
+      lines.push("");
+    });
+    if (keys.length) {
+      lines.push(`About the leaked key${keys.length === 1 ? "" : "s"} (${keys.map((i) => issues.indexOf(i) + 1).join(", ")}): move ${keys.length === 1 ? "it" : "them"} out of the code ` +
+        "(into an environment variable or my server), and remind me at the end to revoke the old key in the provider's dashboard and create a new one. It is already public, so changing the code alone doesn't make it safe.", "");
     }
-    return n ? lines.join("\n") : "No issues with suggested fixes were found.";
+    lines.push("When everything is fixed, I'll scan the app again with VibeGuard to confirm each problem is gone.");
+    return lines.join("\n");
   }
 })();
 </script>

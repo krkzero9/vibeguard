@@ -7,9 +7,11 @@ Docs: http://127.0.0.1:8000/docs  (raw API)
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
+import secrets
 import shutil
 import tempfile
 import threading
@@ -18,7 +20,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from scanner.ai import PROVIDERS, get_config, load_dotenv
@@ -28,7 +30,7 @@ from scanner.source import SourceError, unpack_source_zip
 from scanner.accounts import AuthError
 from scanner.billing import BillingError
 from scanner.limits import LimitError
-from scanner.pipeline import ENGINE_VERSION, ENGINES, _sha256, finish_report, scan_apk, scan_web as scan_website, selected_engine
+from scanner.pipeline import scan_ipa, ENGINE_VERSION, ENGINES, _sha256, finish_report, scan_apk, scan_web as scan_website, selected_engine
 from scanner.policy import POLICY_VERSION
 from scanner.rea import rea_available
 from scanner.web import NotVerifiedError, WebScanError, verification_instructions
@@ -130,6 +132,16 @@ def landing_page(request: Request):
     return FileResponse(STATIC_DIR / "landing.html")
 
 
+@app.get("/privacy", include_in_schema=False)
+def privacy_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "privacy.html")
+
+
+@app.get("/imprint", include_in_schema=False)
+def imprint_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "imprint.html")
+
+
 @app.get("/app", include_in_schema=False)
 def scanner_page() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -148,7 +160,113 @@ def health() -> dict:
     return {"ok": all(v for k, v in tools.items() if k != "rea"), "tools": tools, "apk_engine": selected_engine(),
             "apk_engines": [e for e in ("jadx", "rea") if e == "jadx" or tools["rea"]], "llm": llm,
             "paywall": billing.paywall_enabled(), "payments_mode": billing.payments_mode(), "plans": billing.public_plans(),
-            "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024)}
+            "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
+            "contact_email": os.environ.get("CONTACT_EMAIL", "").strip() or None}
+
+
+WAITLIST_PER_NETWORK_PER_DAY = 5
+
+
+@app.get("/site-config.js")
+def site_config() -> Response:
+    """Settings for the landing page (static/landing.js). Here the app runs on the same site, so appUrl is "".
+    The Supabase anon key is public by design; the waitlist table only lets it add rows (docs/supabase-waitlist.sql)."""
+    config = {"appUrl": "", "contactEmail": os.environ.get("CONTACT_EMAIL", "").strip() or None}
+    if os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_ANON_KEY") \
+            and os.environ.get("WAITLIST_STORE", "supabase").strip().lower() == "supabase":
+        config |= {"supabaseUrl": os.environ["SUPABASE_URL"].rstrip("/"), "supabaseAnonKey": os.environ["SUPABASE_ANON_KEY"]}
+    return Response(f"window.VG_SITE = {json.dumps(config)};\n", media_type="text/javascript",
+                    headers={"Cache-Control": "no-cache"})
+
+
+def _admin_emails() -> set[str]:
+    admins = set()
+    for email in os.environ.get("ADMIN_EMAILS", "").split(","):
+        try:
+            admins.add(accounts.normalize_email(email))
+        except accounts.AuthError:
+            continue
+    return admins
+
+
+def _is_admin(request: Request) -> bool:
+    """Only the emails in ADMIN_EMAILS (comma-separated). Nobody is an admin when it is not set; unlimited scans
+    (UNLIMITED_ACCOUNTS) never make someone an admin."""
+    account = _account(request)
+    return bool(account) and account.get("email") in _admin_emails()
+
+
+def _check_demo_checkout(request: Request) -> None:
+    """DEMO_CHECKOUT=own (for a public server): the free demo checkout, which unlocks AI reports and fixes, is only
+    for the operator's accounts (UNLIMITED_ACCOUNTS and ADMIN_EMAILS). Unset: anyone may use it (local demos)."""
+    if billing.payments_mode() != "demo" or os.environ.get("DEMO_CHECKOUT", "").strip().lower() != "own":
+        return
+    account = _account(request)
+    if not account or account.get("email") not in (limits.unlimited_emails() | _admin_emails()):
+        raise HTTPException(403, "Payments open soon. Join the waitlist on the home page and we'll let you know.")
+
+
+@app.get("/admin/waitlist")
+def waitlist_admin_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "admin-waitlist.html")
+
+
+@app.get("/admin/waitlist.json")
+def waitlist_entries(request: Request) -> dict:
+    """The waitlist saved on this server (used when it is not kept in Supabase). Admins only."""
+    if not _is_admin(request):
+        raise HTTPException(403, "Only admins can see the waitlist.")
+    folder = billing.DATA_DIR / "waitlist"
+    entries = []
+    for path in sorted(folder.glob("*.json"), reverse=True) if folder.is_dir() else []:
+        try:
+            entry = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        entries.append({"id": path.stem, "created_at": entry.get("created"), **{k: entry.get(k) for k in ("name", "email", "package", "link")}})
+    return {"entries": entries}
+
+
+@app.post("/admin/waitlist/{entry_id}/delete")
+def waitlist_delete(request: Request, entry_id: str) -> dict:
+    if not _is_admin(request):
+        raise HTTPException(403, "Only admins can change the waitlist.")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-[A-Za-z0-9_-]{6,20}", entry_id):
+        raise HTTPException(404, "Not found.")
+    (billing.DATA_DIR / "waitlist" / f"{entry_id}.json").unlink(missing_ok=True)
+    return {"ok": True}
+
+
+@app.post("/waitlist")
+def join_waitlist(request: Request, name: str = Form(...), email: str = Form(...), package: str = Form(""),
+                  link: str = Form("")) -> dict:
+    """The landing page's "Apply for waitlist" form. Kept in data/waitlist/ so the team can write back."""
+    name, email, link = name.strip(), email.strip(), link.strip()
+    if not name or len(name) > 100:
+        raise HTTPException(400, "Please enter your name.")
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(400, "Please enter a valid email address.")
+    if package and package not in billing.PLANS:
+        raise HTTPException(400, "Please choose a package.")
+    if len(link) > 300:
+        raise HTTPException(400, "The link or app name is too long.")
+    visitor = _visitor(request)
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    folder = billing.DATA_DIR / "waitlist"
+    folder.mkdir(parents=True, exist_ok=True)
+    same_network = 0
+    for entry in folder.glob(f"{day}-*.json"):
+        try:
+            same_network += json.loads(entry.read_text()).get("visitor") == visitor
+        except (OSError, ValueError):
+            continue
+    if same_network >= WAITLIST_PER_NETWORK_PER_DAY:
+        raise HTTPException(429, "Thanks, we already have your request. We'll write back.")
+    entry_id = f"{day}-{secrets.token_urlsafe(8)}"
+    (folder / f"{entry_id}.json").write_text(json.dumps(
+        {"name": name, "email": email, "package": package, "link": link, "created": time.time(), "visitor": visitor}))
+    log.info("waitlist sign-up for %s", package or "no package")
+    return {"ok": True}
 
 
 @app.get("/limits")
@@ -270,10 +388,11 @@ def scan(
 
     account = _require_account(request)
     name = _safe_name(file.filename)
-    if not name.lower().endswith(".apk"):
-        raise HTTPException(415, "Please upload an Android app file ending in .apk.")
+    is_ipa = name.lower().endswith(".ipa")
+    if not name.lower().endswith(".apk") and not is_ipa:
+        raise HTTPException(415, "Please upload an app file ending in .apk (Android) or .ipa (iPhone).")
 
-    chosen = selected_engine(engine)
+    chosen = "ipa" if is_ipa else selected_engine(engine)
     running = _running_scan(account["id"] if account else None)
     if running:
         raise _still_running_error(running)
@@ -307,7 +426,7 @@ def scan(
             limits.reserve(owner, ip_key)
             reserved = True
         log.info("scanning %s (%d bytes, ai=%s, engine=%s)", name, apk_path.stat().st_size, use_ai_flag, chosen)
-        state = jobs.run(_job_key(owner), scan_apk, apk_path, apk_name=name, engine=engine)
+        state = jobs.run(_job_key(owner), scan_ipa if is_ipa else scan_apk, apk_path, apk_name=name, engine=engine)
         reserved = False  # the scan worked, so it counts
         finished_ok = True
     except LimitError as e:
@@ -316,8 +435,9 @@ def scan(
         raise _cancelled_http(owner)
     except IngestError as e:
         log.warning("could not decompile %s: %s", name, e)
-        raise HTTPException(422, "This file couldn't be opened as an Android app. Make sure it's a "
-                                 "complete, unencrypted .apk file.")
+        raise HTTPException(422, "This file couldn't be opened as an iPhone app. Make sure it's a complete .ipa "
+                                 "file exported from Xcode." if is_ipa else "This file couldn't be opened as an "
+                                 "Android app. Make sure it's a complete, unencrypted .apk file.")
     except HTTPException:
         raise
     except Exception:
@@ -577,6 +697,7 @@ def fixer_max_zip() -> int:
 def _fix_status(report_id: str, record: dict) -> dict:
     """A paid source job: the result if done, otherwise start it (once) and report progress."""
     base = {"report_id": report_id, "paid": True, "plans": billing.public_plans(), "payments_mode": billing.payments_mode()}
+    base["github_pr"] = record.get("github_pr")
     if record["full_report"]:
         return {**base, "report": record["full_report"], "status": "done"}
     with _fix_jobs_lock:
@@ -632,10 +753,49 @@ def download_fix(request: Request, report_id: str, what: str) -> FileResponse:
     return FileResponse(path, media_type=media, filename=f"{project}-{name}")
 
 
+@app.post("/reports/{report_id}/github-pr")
+def github_pull_request(request: Request, report_id: str, repo: str = Form(...), token: str = Form(...),
+                        base: str = Form(""), folder: str = Form("")) -> dict:
+    """Open the paid fixes as a pull request. The token is used for this request only and never stored or logged."""
+    from scanner.github_pr import GitHubError, open_pull_request
+    try:
+        _check_owner(request, billing.report_owner(report_id))
+        record = billing.load_scan(report_id)
+    except BillingError as e:
+        raise HTTPException(404, str(e))
+    if record.get("kind") != "source" or not record["paid"] or not record["full_report"]:
+        raise HTTPException(404, "The fixes are not ready yet.")
+    result, state = record["full_report"], record["state"]
+    job = Path(state["job_dir"])
+    pr_file, commit_file = job / "pr-description.md", job / "commit-message.txt"
+    fixed = [f for f in result.get("fixes", []) if f.get("status") in ("fixed", "partly_fixed")]
+    title = f"Fix {len(fixed)} security issue{'s' if len(fixed) != 1 else ''} (VibeGuard)"
+    if pr_file.is_file():
+        text = pr_file.read_text()
+        title, _, body = text.partition("\n")
+        title = title.lstrip("# ").strip() or "VibeGuard fixes"
+    else:
+        body = "Automated fixes from VibeGuard. Each change was re-scanned with the same rules and kept only when the " \
+               "problem was gone.\n\n" + "\n".join(f"- {f['title']} (`{f['file']}`)" for f in fixed) + \
+               "\n\nBuild the app and run your tests before merging: the fixes were not compiled."
+    commit = commit_file.read_text() if commit_file.is_file() else f"{title}\n\nVerified by re-scan; not compiled.\n"
+    try:
+        pr = open_pull_request(token, repo, base, folder, Path(state["source_root"]), job / "fixed", title,
+                               body.strip(), commit, f"vibeguard/fixes-{report_id[:8].lower()}")
+    except GitHubError as e:
+        raise HTTPException(e.status, str(e))
+    record["github_pr"] = {k: pr[k] for k in ("url", "number", "branch", "draft")} | {"repo": repo.strip(),
+                                                                                   "created": time.time()}
+    billing._write("reports", report_id, record)
+    log.info("opened pull request %s for report %s", pr["url"], report_id)
+    return pr
+
+
 @app.post("/checkout")
 def checkout(request: Request, report_id: str = Form(...), plan: str = Form("report")) -> dict:
     try:
         _check_owner(request, billing.report_owner(report_id))
+        _check_demo_checkout(request)
         return billing.create_checkout(report_id, plan)
     except BillingError as e:
         raise HTTPException(400, str(e))
@@ -660,6 +820,7 @@ def complete_order(request: Request, order_id: str) -> dict:
     """Demo mode only: stands in for the payment provider's 'payment succeeded' webhook."""
     try:
         _check_owner(request, billing.order_owner(order_id))
+        _check_demo_checkout(request)
         return billing.complete_demo_order(order_id, language=_language(request))
     except BillingError as e:
         raise HTTPException(400, str(e))
@@ -704,7 +865,7 @@ def _save_upload(file: UploadFile, dest: Path, max_bytes: int | None = None) -> 
     with dest.open("wb") as out:
         first = file.file.read(CHUNK)
         if not first.startswith(ZIP_MAGIC):
-            raise HTTPException(415, "This file isn't a valid .apk or .zip (both are ZIP archives).")
+            raise HTTPException(415, "This file isn't a valid .apk, .ipa or .zip (all three are ZIP archives).")
         chunk = first
         while chunk:
             written += len(chunk)
