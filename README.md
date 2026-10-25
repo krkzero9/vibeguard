@@ -7,6 +7,8 @@ Windsurf, ChatGPT, Claude) for the security holes, bugs and messy code they tend
 problem in plain English and can fix it in your code, keeping a fix only when a re-scan proves the problem is gone.
 
 > Hackathon project. Payments are a demo: no card is asked for and no money is taken.
+>
+> **Live:** app at https://vibeguard.job-tracker.in · landing page and waitlist at https://vibeguard-landing.vercel.app
 
 ## What it does
 
@@ -25,14 +27,31 @@ invent package names that attackers then register), unpinned versions, a missing
 Every issue is rated **Critical**, **Warning** or **Smell** and mapped to the **OWASP Top 10:2025** (plus the
 **Mobile Top 10:2024** for apps), OWASP MASVS or ASVS, and a CWE number.
 
-Every report, the free one included, ends with a **"What we checked" certificate**: each check that ran (44 for an
-app, 40 for a website, up to 70 for source code) marked as passed, found, could not run (with the reason) or did not
-apply, and a summary per OWASP Top 10 category. Categories no automated scan can fully judge (A06 Insecure Design,
-A09 Logging and Alerting) say so.
+The text and JSON reports include a **"What we checked" list**: each check that ran (44 for an app, 40 for a
+website, up to 70 for source code) marked as passed, found, could not run (with the reason) or did not apply, and a
+summary per OWASP Top 10 category. Categories no automated scan can fully judge (A06 Insecure Design, A09 Logging and
+Alerting) say so. The screens leave this out: they are written for people who don't write code.
+
+## The results screen
+
+Every result (the free scan, the full report, the "Fix my code" preview and the fix result) fits on one screen:
+
+- **Left:** the verdict ("5 things to fix in your app"), the counts (Fix now · Fix soon · Tidy up), progress, and the
+  next step: **📋 Copy one prompt to fix everything** (paste it into Cursor, Lovable, Bolt or Claude Code; it fixes the
+  open issues in order and reports back on each one), unlock the report, or download the fixed project.
+- **Right:** a board. For a report the columns are Fix now · Fix soon · Tidy up · ✅ Fixed: tick a card or drag it
+  to Fixed. The "Fix my code" preview shows who fixes what (we fix it · you do it · in the audit), the fix result
+  shows what changed. Each column shows as many cards as fit and a "+N more" card, so 30 or 100 issues still fit.
+- **Pop-ups** hold the details: the explanation, how to fix, and (after payment) the file, line and OWASP / CWE codes
+  under "For your developer". Nothing technical is shown before payment.
+- **Download report** saves one HTML file laid out like a SonarQube project page: quality gate, A–E ratings for
+  security, reliability and maintainability, measures, an issue list with severity and type filters, the files with
+  most issues and the OWASP categories. It runs no scripts, so it is safe to email.
 
 ## Plans
 
-The landing page (`/`) shows these three packages, a free-scan button and a waitlist form.
+The landing page (`/`) shows the problem, how it works, these three packages, questions, why you can trust it and a
+waitlist form, with **Privacy** (`/privacy`) and **Imprint** (`/imprint`) pages.
 
 **Waitlist.** Sign-ups are saved in a Supabase table: run [docs/supabase-waitlist.sql](docs/supabase-waitlist.sql)
 once in Supabase's SQL editor. Anyone can add a sign-up with the public anon key, but only the emails in
@@ -50,7 +69,7 @@ waitlist; set `APP_URL` to the app's address once it is online and rebuild.
 | Plan | Price | What's included |
 |---|---|---|
 | Free scan | $0 | How many problems there are and what they are called |
-| Quick-Scan & Report | $29 | What's risky and what's already fine, what to do first in plain language, where each problem is, the attack paths and a ready-made prompt for your AI tool |
+| Quick-Scan & Report | $29 | What's risky and what's already fine, what to do first in plain language, where each problem is, one prompt that fixes everything with your AI tool, and the downloadable report |
 | Secure & Auto-Fix | $99 | Every critical issue and warning fixed in your source code, each fix proven by a re-scan; download a patch or the fixed project, or open it as a GitHub pull request |
 | Deep Architecture Audit | $199 website · $249 Android or both | Secure & Auto-Fix, plus smells cleaned up, a structure review with refactoring plans, a ready-to-open pull request and the "What we checked" certificate to hand over |
 
@@ -64,8 +83,8 @@ these issues combine"** section:
 - **Attack paths** come from 10 fixed chain rules (`scanner/chains.py`), for example "injected scripts could steal
   your users' logins" (HTML injection + tokens in localStorage) or "installing your project could run an attacker's
   package" (an invented package name + no lockfile). Each names the issues it is based on and what to fix first. They
-  are decided by the issues found, so they never change the counts or the fingerprint. The free result shows their
-  titles. They are in the downloaded text and JSON reports; the report page itself keeps to a one-page summary.
+  are decided by the issues found, so they never change the counts or the fingerprint. They are in the downloaded
+  text and JSON reports; the screens keep to the one-page summary.
 
 ## Results you can trust
 
@@ -131,6 +150,7 @@ The deep engine needs Node 24 and about 8 GB of memory; see the setup in [docs/T
 | Tab | Test file |
 |---|---|
 | Android app | Download https://f-droid.org/F-Droid.apk |
+| iPhone app | `.venv/bin/python samples/ios-demo/make_ipa.py`, then upload `samples/ios-demo.ipa` (5 planted problems); or the open-source UTM Remote app, see [samples/ios-demo/README.md](samples/ios-demo/README.md) |
 | Website | Press **Scan the built-in demo site** (`python samples/web-demo/serve.py` runs it on port 8100) |
 | Fix my code | `samples/web-demo-src.zip` (web) or `samples/taskpal-src.zip` (Android) |
 
@@ -146,23 +166,45 @@ Copy `.env.example` to `.env`. The most used settings:
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Google and email sign-in. Without them, sign-in uses a 6-digit code |
 | `FREE_SCANS_PER_DAY` | Free scans per account per day (default 5) |
 | `UNLIMITED_ACCOUNTS` | Emails with no daily limit, comma-separated |
+| `ADMIN_EMAILS` | Who may open `/admin/waitlist` (nobody when empty) |
 | `WEB_VERIFY_EXEMPT_HOSTS` | Websites you own that skip the ownership check |
 | `APK_ENGINE` | `jadx`, `rea` (deep engine) or `auto` |
+| `CONTACT_EMAIL` | The contact address on the landing page, Privacy and Imprint |
+| `DEMO_CHECKOUT` | `own` on a public server: only `UNLIMITED_ACCOUNTS` and `ADMIN_EMAILS` may use the free demo checkout (it spends your AI credit); others see "Payments open soon". Empty: anyone |
+| `REPORT_TTL_HOURS` | How long scans and reports are kept (default 24; the landing page promises 24) |
 
 Never commit `.env`. All settings: [docs/TECHNICAL.md](docs/TECHNICAL.md).
+
+## Running it on a server
+
+The live app runs on a DigitalOcean droplet next to another project, behind that droplet's nginx:
+
+- **Container** `vibeguard` from the `Dockerfile` (fast engine only, no deep engine), on the nginx's Docker network,
+  limited to 2 GB of memory and 1.5 CPUs, `--restart unless-stopped`. Settings in `/opt/vibeguard/.env` (root only):
+  the local `.env` plus `DEMO_CHECKOUT=own`, `DEMO_SITE=0` and `FORWARDED_ALLOW_IPS=*` (so it sees HTTPS behind
+  nginx). Data in `/opt/vibeguard/data` (mounted as `/data`).
+- **nginx:** one server block for `vibeguard.job-tracker.in` (HTTP → HTTPS, 160 MB uploads, 900 s timeouts, the
+  upstream looked up per request so nginx still starts when VibeGuard is down).
+- **HTTPS:** a Let's Encrypt certificate from certbot; a renewal hook copies it to nginx and reloads.
+- **Google sign-in** needs `https://vibeguard.job-tracker.in/app` in Supabase → Authentication → Redirect URLs.
+
+To update it: copy the code to `/opt/vibeguard/src` (without `.env`, `data/` and big samples), then
+`docker build -t vibeguard:prod .`, `docker rm -f vibeguard` and start it again with the same `docker run`.
 
 ## Project layout
 
 ```
 api.py              web server and all endpoints
 scanner/            scanning, policy, billing, accounts, fixer, AI, German texts
-rules/              Semgrep rules: android.yml, android-kotlin.yml, web.yml, structure.yml
-static/             landing page, scanner app, checkout, translations, example reports
+rules/              Semgrep rules: android.yml, android-kotlin.yml, web.yml, server.yml, structure.yml
+static/             landing page, Privacy, Imprint, scanner app, checkout, waitlist admin, translations, examples
 tests/              automated tests
-samples/            demo apps with deliberate problems
+samples/            demo apps with deliberate problems (web, Android, iPhone)
+deploy/             make_vercel_site.py: the landing page as a static site for Vercel
 tools/              apksig signature checker, deep-engine install recipe
 docker/, Dockerfile, docker-compose.yml
 docs/TECHNICAL.md   full technical guide: API, plans, fixer, sign-in, settings, measurements
+docs/supabase-waitlist.sql   the waitlist table and its access rules (run once in Supabase)
 ```
 
 ## Tests
@@ -171,9 +213,10 @@ docs/TECHNICAL.md   full technical guide: API, plans, fixer, sign-in, settings, 
 .venv/bin/python -m unittest discover -s tests
 ```
 
-111 tests cover the severity policy, the attack paths, every rule (annotated examples in `tests/rules/`), the checks catalogue, the
-supply-chain checks (with canned database answers),
-billing, limits, sign-in, website checks, the fixer, cancelling and the German text. Add `RUN_GOLDEN=1` (with
+124 tests cover the severity policy, the attack paths, every rule (annotated examples in `tests/rules/`), the checks
+catalogue, the supply-chain checks (with canned database answers), iPhone apps (including the demo app),
+billing and the demo-checkout rule, limits, sign-in, website checks, the fixer, the landing and legal pages, the
+Vercel build, cancelling and the German text. Add `RUN_GOLDEN=1` (with
 `samples/fdroid.apk`) for the full F-Droid check: 1 critical, 4 warnings, 9 smells, fingerprint `0d450db09181b472`.
 
 ## Limits
